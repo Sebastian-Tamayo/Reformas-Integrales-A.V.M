@@ -1,0 +1,14 @@
+assets/
+**/*.webp
+**/*.png
+**/*.jpg
+**/*.jpeg
+**/*.gif
+**/*.mp4
+**/*.mov
+**/*.pdf
+docs/
+node_modules/
+package-lock.json
+.vercel/
+.env*

@@ -1,0 +1,8 @@
+# Reglas Reformas-Integrales-A.V.M
+- Stack estricto: HTML5 + CSS nativo (Variables/Grid/Flex) + Vanilla JS ES Modules + Vercel Serverless puntual (`api/*.js`). Prohibido añadir React, Vue, Tailwind, Three.js o dependencias NPM pesadas.
+- Aislamiento total: Proyecto independiente para Reformas Integrales A.V.M (Asturias). Prohibido inventar teléfonos, direcciones, precios cerrados o enlaces que figuren como `[PENDIENTE]` en `data/site-config.json`.
+- Ahorro de tokens: Modifica únicamente los archivos indicados en cada prompt. No escanees carpetas ignoradas ni generes archivos `.md` de documentación.
+- Multimedia: Prohibido alojar archivos de vídeo en el repositorio o backend. Todo vídeo entra por URL pública de red social mediante Facade lazy-embed. Imágenes locales siempre en `.webp` con `loading="lazy"` y `decoding="async"`.
+- Límites serverless y seguridad: Payload máximo hacia `api/*` < 2 MB (límite plataforma 4.5 MB), timeout < 8 s. Cero secretos en código cliente; usar exclusivamente variables de entorno en backend.
+- Sin cobros ni facturación: La web solo genera expedientes técnicos preliminares y planos 2D orientativos sujetos a medición láser oficial en obra.
+- Respuestas del agente: Código directo, limpio y modular, sin explicaciones teóricas ni resúmenes largos.
