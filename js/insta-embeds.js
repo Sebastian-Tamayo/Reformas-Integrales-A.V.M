@@ -22,6 +22,7 @@ export function parsePublicInstagramUrl(value) {
     const kind = match[1] === "reels" ? "reel" : match[1];
     const code = match[2];
     return {
+      kind,
       permalink: `https://www.instagram.com/${kind}/${code}/`,
       embedUrl: `https://www.instagram.com/${kind}/${code}/embed`,
     };
@@ -30,10 +31,16 @@ export function parsePublicInstagramUrl(value) {
   }
 }
 
-function reelTitle(reel, index) {
-  if (typeof reel === "string") return `Reel ${index + 1}`;
-  const title = reel && (reel.title || reel.titulo);
-  return typeof title === "string" && title.trim() ? title.trim() : `Reel ${index + 1}`;
+function mediaKindLabel(kind) {
+  return kind === "p" ? "Publicación" : "Reel";
+}
+
+function reelTitle(reel, index, kind) {
+  if (typeof reel !== "string") {
+    const title = reel && (reel.title || reel.titulo);
+    if (typeof title === "string" && title.trim()) return title.trim();
+  }
+  return `${mediaKindLabel(kind)} ${index + 1}`;
 }
 
 function reelUrl(reel) {
@@ -88,7 +95,8 @@ function buildFacadeCard(reel, index) {
   const parsed = parsePublicInstagramUrl(reelUrl(reel));
   if (!parsed) return null;
 
-  const title = reelTitle(reel, index);
+  const title = reelTitle(reel, index, parsed.kind);
+  const isPost = parsed.kind === "p";
   const card = document.createElement("article");
   card.className = "card reel-card";
   card.dataset.reelIndex = String(index);
@@ -101,7 +109,7 @@ function buildFacadeCard(reel, index) {
   facade.type = "button";
   facade.disabled = true;
   facade.dataset.reelFacade = "";
-  facade.setAttribute("aria-label", `Reproducir ${title}`);
+  facade.setAttribute("aria-label", isPost ? `Ver ${title}` : `Reproducir ${title}`);
 
   const play = document.createElement("span");
   play.className = "reel-facade__play";
@@ -109,7 +117,7 @@ function buildFacadeCard(reel, index) {
 
   const label = document.createElement("span");
   label.className = "reel-facade__label";
-  label.textContent = "Reproducir Reel";
+  label.textContent = isPost ? "Ver publicación" : "Reproducir Reel";
 
   facade.append(play, label);
   facade.addEventListener("click", () => {

@@ -106,7 +106,7 @@ img {
 }
 
 .hero {
-  padding-block: var(--space-8) var(--space-7);
+  padding-block: var(--space-6) var(--space-6);
   background:
     linear-gradient(160deg, color-mix(in srgb, var(--color-primary) 92%, #000) 0%, var(--color-primary) 58%, color-mix(in srgb, var(--color-primary) 78%, var(--color-accent)) 100%);
   color: var(--color-on-primary);
@@ -126,6 +126,28 @@ img {
   flex-wrap: wrap;
   gap: var(--space-3);
   margin-top: var(--space-5);
+}
+
+.hero-contact,
+.social-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.hero-contact a,
+.social-list a,
+.contact-list a {
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+
+.hero-contact a {
+  color: var(--color-on-primary);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
 }
 
 .process-grid,
@@ -175,7 +197,7 @@ img {
 
   .hero__grid {
     grid-template-columns: 1.3fr 0.9fr;
-    align-items: end;
+    align-items: start;
   }
 
   .process-grid {

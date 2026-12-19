@@ -2,9 +2,10 @@
   "brand": {
     "name": "Reformas Integrales A.V.M",
     "owner": "Albeiro",
-    "region": "[PENDIENTE_ZONA_ASTURIAS]",
-    "whatsappE164": "[PENDIENTE_WHATSAPP]",
-    "phoneDisplay": "[PENDIENTE_TELEFONO]",
+    "region": "Asturias",
+    "whatsappE164": "+34689675467",
+    "phoneDisplay": "689 67 54 67",
+    "email": "albeirovillamizarmarquez@gmail.com",
     "palette": {
       "primary": "#1E293B",
       "accent": "#D97706",
@@ -13,14 +14,31 @@
     }
   },
   "socials": {
-    "instagramProfile": "[PENDIENTE_URL_INSTAGRAM]",
-    "featuredReels": []
+    "instagramProfile": "https://www.instagram.com/reformas_integrales_a.v.m/",
+    "facebook": "https://www.facebook.com/profile.php?id=61565026135822",
+    "tiktok": "https://www.tiktok.com/@a.v.m403",
+    "featuredReels": [
+      {
+        "title": "Publicación",
+        "url": "https://www.instagram.com/p/C_bu8FbiXMI/"
+      },
+      {
+        "title": "Reel",
+        "url": "https://www.instagram.com/reel/DglNoFtNblO/"
+      }
+    ]
   },
   "services": [
-    "Reformas integrales de viviendas y locales",
-    "Cocinas y baños a medida",
-    "Redistribución de espacios y albañilería",
-    "Interiorismo y coordinación de gremios"
+    "Reformas integrales",
+    "Albañilería",
+    "Alicatados de cualquier formato",
+    "Microcemento",
+    "Quitar gotelé",
+    "Carpintería",
+    "Electricidad",
+    "Fontanería",
+    "Pladur",
+    "Lucido y pintura"
   ],
   "portfolioBeforeAfter": [],
   "legalDisclaimerPlano": "Plano 2D preliminar orientativo generado con datos del cliente — Sujeto a medición láser oficial en obra por Reformas Integrales A.V.M."
