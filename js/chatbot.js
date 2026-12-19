@@ -21,6 +21,29 @@ function isPending(value) {
   return typeof value !== "string" || value.trim() === "" || value.includes(PENDING_MARK);
 }
 
+function whatsappDigits(value) {
+  if (isPending(value)) return "";
+  const digits = value.replace(/\D/g, "");
+  return digits.length >= 8 ? digits : "";
+}
+
+function dossierWhatsappText(dossier) {
+  const shape = SHAPE_OPTIONS.find((item) => item.id === dossier.plan.shape);
+  const lines = [
+    "Expediente técnico preliminar — Reformas Integrales A.V.M",
+    `Estancia: ${dossier.room}`,
+    `Planta: ${shape ? shape.label : dossier.plan.shape}`,
+    `Perímetro: ${dossier.metrics.perimeterM.toFixed(2)} m`,
+    `Superficie: ${dossier.metrics.areaM2.toFixed(2)} m²`,
+    `Altura: ${dossier.metrics.heightM.toFixed(2)} m`,
+    `Puertas: ${dossier.plan.doors.length}`,
+    `Ventanas: ${dossier.plan.windows.length}`,
+    `Tomas: ${dossier.plan.outlets.length}`,
+    `Fotos .webp: ${dossier.photos.length}`,
+  ];
+  return lines.join("\n");
+}
+
 function emptyOpening(kind) {
   if (kind === "door") {
     return { wallId: "south", widthM: "0.80", heightM: "2.03", offsetM: "0.20" };
@@ -157,9 +180,10 @@ function wallOptions(state) {
   });
 }
 
-function renderLog(root, state) {
+function renderLog(root, state, options = {}) {
   const log = root.querySelector("[data-chatbot-log]");
   log.replaceChildren();
+  const canWhatsapp = Boolean(whatsappDigits(options.whatsappE164));
 
   const messages = {
     room: "Vamos a preparar un expediente técnico preliminar. ¿Qué estancia quieres reformar?",
@@ -170,7 +194,9 @@ function renderLog(root, state) {
         : "Revisa las cotas y los huecos antes de continuar.",
     photos:
       "Puedes adjuntar fotos de la estancia. Se comprimen a .webp y el conjunto debe quedar por debajo de 1,5 MB.",
-    dossier: "El expediente queda preparado en este dispositivo. El envío por WhatsApp está pendiente.",
+    dossier: canWhatsapp
+      ? "El expediente queda preparado en este dispositivo. Puedes enviarlo por WhatsApp."
+      : "El expediente queda preparado en este dispositivo. El envío por WhatsApp está pendiente.",
   };
 
   log.append(el("p", "chatbot-bubble", messages[state.step] || messages.room));
@@ -588,24 +614,36 @@ function renderDossier(panel, state, options, rerender) {
     panel.append(el("p", "muted", options.legalDisclaimer));
   }
 
-  const whatsappPending = isPending(options.whatsappE164);
-  const send = button(
-    whatsappPending ? "Envío por WhatsApp pendiente" : "Enviar expediente por WhatsApp",
-    "btn btn--accent",
-    () => {},
-  );
-  send.disabled = true;
-  send.setAttribute("aria-disabled", "true");
-  panel.append(send);
-  panel.append(
-    el(
-      "p",
-      "muted",
-      whatsappPending
-        ? "El número de WhatsApp aún no está publicado. El expediente queda guardado aquí, sin envío."
-        : "El envío por WhatsApp se activará cuando el canal esté listo para recibir el expediente.",
-    ),
-  );
+  const digits = whatsappDigits(options.whatsappE164);
+  if (!digits) {
+    const send = button("Envío por WhatsApp pendiente", "btn btn--accent", () => {});
+    send.disabled = true;
+    send.setAttribute("aria-disabled", "true");
+    panel.append(send);
+    panel.append(
+      el(
+        "p",
+        "muted",
+        "El número de WhatsApp aún no está publicado. El expediente queda guardado aquí, sin envío.",
+      ),
+    );
+  } else {
+    const href = `https://wa.me/${digits}?text=${encodeURIComponent(dossierWhatsappText(dossier))}`;
+    const send = el("a", "btn btn--accent", "Enviar expediente por WhatsApp");
+    send.href = href;
+    send.target = "_blank";
+    send.rel = "noopener noreferrer";
+    panel.append(send);
+    panel.append(
+      el(
+        "p",
+        "muted",
+        dossier.photos.length
+          ? "WhatsApp abre con el resumen del expediente. Las fotos .webp quedan en este dispositivo para que las adjuntes en el chat."
+          : "WhatsApp abre con el resumen del expediente.",
+      ),
+    );
+  }
 
   panel.append(
     button("Empezar de nuevo", "btn btn--ghost", () => {
@@ -635,7 +673,7 @@ export function mountChatbot(options = {}) {
 
     root.append(progress, log, panel);
     renderProgress(root, state);
-    renderLog(root, state);
+    renderLog(root, state, options);
 
     if (state.step === "room") renderRoom(panel, state, rerender);
     if (state.step === "plan") renderPlan(panel, state, rerender);
