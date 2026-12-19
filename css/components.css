@@ -49,20 +49,22 @@ p {
   display: flex;
   flex-direction: row;
   align-items: center;
+  flex: 0 0 auto;
   gap: 0.1rem;
+  height: 46px;
+  padding: 3px 8px;
   color: inherit;
   text-decoration: none;
-  background: #fff;
-  border-radius: var(--radius-md);
-  padding: 0.28rem 0.45rem;
+  background: #FFFFFF;
+  border-radius: 8px;
   box-shadow: var(--shadow-sm);
 }
 
 .brand__logo {
   display: block;
-  height: 5rem;
+  height: 100%;
   width: auto;
-  max-width: min(13rem, 62vw);
+  max-width: none;
   object-fit: contain;
 }
 
@@ -113,15 +115,34 @@ p {
   border-color: color-mix(in srgb, currentColor 35%, transparent);
 }
 
+.btn.btn--nav-cta {
+  min-height: 2.15rem;
+  padding: 0.32rem 0.85rem;
+  font-size: 0.82rem;
+}
+
+@media (max-width: 47.99rem) {
+  .btn.btn--nav-cta {
+    min-height: 2rem;
+    padding: 0.28rem 0.7rem;
+    font-size: 0.75rem;
+  }
+}
+
 .btn:focus-visible,
+.btn--nav-cta:focus-visible,
 .brand:focus-visible,
 .site-nav a:focus-visible,
 .skip-link:focus-visible,
 .ba-slider__range:focus-visible,
 .reel-card__link:focus-visible,
 .hero-contact a:focus-visible,
+.hero-chips a:focus-visible,
+.service-chip:focus-visible,
+.social-pill a:focus-visible,
 .social-list a:focus-visible,
 .contact-list a:focus-visible,
+.mobile-cta-bar a:focus-visible,
 .chatbot-choice:focus-visible,
 .chatbot input:focus-visible,
 .chatbot select:focus-visible,
@@ -153,13 +174,84 @@ p {
   padding: 0;
   list-style: none;
   display: grid;
+  grid-template-columns: 1fr;
   gap: var(--space-2);
 }
 
 .service-list li {
+  padding: 0;
+  background: transparent;
+}
+
+.service-chip {
+  display: block;
+  width: 100%;
   padding: 0.45rem 0.8rem;
+  border: 1px solid color-mix(in srgb, #fff 28%, transparent);
   border-radius: var(--radius-md);
   background: color-mix(in srgb, #fff 12%, transparent);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.service-chip:hover,
+.service-chip:focus-visible {
+  border-color: #D97706;
+  background: color-mix(in srgb, #D97706 28%, transparent);
+  color: #fff;
+}
+
+.hero-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.28rem 0.7rem;
+  border: 1px solid color-mix(in srgb, #fff 28%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, #fff 12%, transparent);
+  font-size: 0.86rem;
+}
+
+.social-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.social-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2rem;
+  padding: 0.28rem 0.8rem;
+  border: 1px solid var(--color-line);
+  border-radius: 999px;
+  background: #fff;
+}
+
+.social-pill a,
+.social-list .social-pill a {
+  color: var(--color-ink);
+  text-decoration: none;
+  font-weight: 650;
+}
+
+.tools-panel__subtitle {
+  margin: -0.35rem 0 var(--space-4);
+  color: var(--color-ink-muted);
+  font-size: 0.95rem;
+}
+
+@media (min-width: 380px) {
+  .service-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 379px) {
+  .service-list {
+    grid-template-columns: 1fr;
+  }
 }
 
 .process-grid {
@@ -320,7 +412,10 @@ p {
 
 .reel-card {
   min-height: 28rem;
+  max-width: 340px;
   padding: var(--space-3);
+  overflow: hidden;
+  border-radius: 14px;
 }
 
 .reel-embed {
@@ -587,11 +682,6 @@ p {
 }
 
 @media (min-width: 48rem) {
-  .brand__logo {
-    height: 6.35rem;
-    max-width: 16rem;
-  }
-
   .ba-slider__stage {
     aspect-ratio: 16 / 9;
   }

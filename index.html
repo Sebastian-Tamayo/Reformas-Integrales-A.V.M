@@ -35,12 +35,11 @@
           <span class="visually-hidden" data-brand-name>Reformas Integrales A.V.M</span>
         </a>
         <nav class="site-nav" aria-label="Secciones">
-          <a href="#proceso">Proceso</a>
-          <a href="#antes-despues">Antes / Después</a>
-          <a href="#reels">Reels</a>
-          <a href="#herramientas">Herramientas</a>
-          <a href="#planificador-2d">Planificador 2D</a>
+          <a href="#proceso">Cómo trabajamos</a>
+          <a href="#antes-despues" id="nav-antes-despues">Antes / Después</a>
+          <a href="#reels">Obras en vídeo</a>
         </nav>
+        <a class="btn btn--accent btn--nav-cta" href="#planificador-2d">Crear Plano 2D</a>
       </div>
     </header>
 
@@ -57,29 +56,59 @@
         />
         <div class="section__inner hero__grid">
           <div class="hero__copy">
-            <p class="eyebrow">Reformas integrales</p>
-            <h1 id="hero-title" data-brand-name>Reformas Integrales A.V.M</h1>
+            <p class="eyebrow">REFORMAS EN ASTURIAS · COORDINACIÓN INTEGRAL DE GREMIOS</p>
+            <h1 id="hero-title">Reformas integrales y parciales sin sorpresas, con plano 2D previo.</h1>
             <p class="lead">
-              Coordinación de obra para viviendas y locales. El plano 2D de esta web es
-              preliminar y orientativo.
+              Albeiro coordina todos los gremios de tu obra como único interlocutor. Configura tu estancia en 2 minutos y obtén un plano 2D orientativo antes de nuestra visita técnica.
             </p>
-            <p>
-              Zona de trabajo:
-              <span data-brand-region></span>
-            </p>
-            <ul class="hero-contact">
-              <li>Teléfono: <span data-phone></span></li>
-              <li>WhatsApp: <span data-whatsapp></span></li>
-              <li>Email: <span data-email></span></li>
-            </ul>
             <div class="hero__actions">
-              <a class="btn btn--accent" href="#planificador-2d">Abrir planificador 2D</a>
-              <a class="btn btn--ghost" href="#proceso">Ver proceso</a>
+              <a class="btn btn--accent" href="#planificador-2d">Diseñar mi plano 2D gratis</a>
+              <a class="btn btn--ghost" href="https://wa.me/34689675467">WhatsApp directo</a>
             </div>
+            <ul class="hero-chips">
+              <li class="hero-chip"><span data-brand-region>Asturias</span></li>
+              <li class="hero-chip">
+                <a href="tel:+34689675467">689 67 54 67</a>
+              </li>
+              <li class="hero-chip">
+                <a href="mailto:albeirovillamizarmarquez@gmail.com">albeirovillamizarmarquez@gmail.com</a>
+              </li>
+            </ul>
           </div>
           <aside class="card" aria-labelledby="servicios-title">
             <h2 id="servicios-title">Servicios</h2>
-            <ul class="service-list" data-services></ul>
+            <ul class="service-list">
+              <li>
+                <button type="button" class="service-chip" data-service="Reformas integrales">Reformas integrales</button>
+              </li>
+              <li>
+                <button type="button" class="service-chip" data-service="Albañilería">Albañilería</button>
+              </li>
+              <li>
+                <button type="button" class="service-chip" data-service="Alicatados de cualquier formato">Alicatados de cualquier formato</button>
+              </li>
+              <li>
+                <button type="button" class="service-chip" data-service="Microcemento">Microcemento</button>
+              </li>
+              <li>
+                <button type="button" class="service-chip" data-service="Quitar gotelé">Quitar gotelé</button>
+              </li>
+              <li>
+                <button type="button" class="service-chip" data-service="Carpintería">Carpintería</button>
+              </li>
+              <li>
+                <button type="button" class="service-chip" data-service="Electricidad">Electricidad</button>
+              </li>
+              <li>
+                <button type="button" class="service-chip" data-service="Fontanería">Fontanería</button>
+              </li>
+              <li>
+                <button type="button" class="service-chip" data-service="Pladur">Pladur</button>
+              </li>
+              <li>
+                <button type="button" class="service-chip" data-service="Lucido y pintura">Lucido y pintura</button>
+              </li>
+            </ul>
           </aside>
         </div>
       </section>
@@ -120,20 +149,16 @@
 
           <div class="guarantee-grid">
             <article class="card">
-              <h3>Plano sujeto a obra</h3>
-              <p data-legal-disclaimer></p>
+              <h3>Un único responsable de obra</h3>
+              <p>Coordinación directa de albañilería, fontanería, electricidad, pladur y acabados sin perseguir gremios.</p>
             </article>
             <article class="card">
-              <h3>Sin cobro en la web</h3>
-              <p>No hay pasarela de pago ni factura emitida desde este sitio.</p>
+              <h3>Visita y medición láser en obra</h3>
+              <p>Revisamos tu plano preliminar y verificamos medidas e instalaciones in situ antes de cerrar presupuesto.</p>
             </article>
             <article class="card">
-              <h3>Datos de contacto</h3>
-              <ul class="contact-list contact-list--card">
-                <li>Teléfono: <span data-phone></span></li>
-                <li>WhatsApp: <span data-whatsapp></span></li>
-                <li>Email: <span data-email></span></li>
-              </ul>
+              <h3>Limpieza, protección y trato directo</h3>
+              <p>Cuidado de zonas comunes y comunicación ágil por WhatsApp con Albeiro durante toda la reforma.</p>
             </article>
           </div>
         </div>
@@ -172,9 +197,9 @@
               Pulsa el play de Instagram para reproducir el vídeo.
             </p>
             <ul class="social-list">
-              <li>Instagram: <span data-instagram></span></li>
-              <li>Facebook: <span data-facebook></span></li>
-              <li>TikTok: <span data-tiktok></span></li>
+              <li><span class="social-pill" data-instagram></span></li>
+              <li><span class="social-pill" data-facebook></span></li>
+              <li><span class="social-pill" data-tiktok></span></li>
             </ul>
           </header>
           <div class="reels-grid" id="reels-embeds" data-reels-embeds data-reels>
@@ -191,7 +216,7 @@
         <div class="section__inner">
           <header class="section__header">
             <p class="eyebrow">Empieza tu reforma</p>
-            <h2 id="herramientas-title">Chatbot y visor 2D</h2>
+            <h2 id="herramientas-title">Planificador 2D Gratuito y Pre-Medición</h2>
             <p class="lead">
               Cuéntanos tu proyecto y visualiza un plano 2D preliminar de tu espacio.
             </p>
@@ -199,6 +224,7 @@
           <div class="tools-grid">
             <article class="card tools-panel" id="chatbot" data-chatbot data-phase="c">
               <h3>Chatbot</h3>
+              <p class="tools-panel__subtitle">Asistente técnico paso a paso</p>
               <div class="chatbot-root" data-chatbot-root>
                 <div class="slot">
                   <p class="slot__label">
@@ -253,6 +279,11 @@
         </div>
       </div>
     </footer>
+
+    <div class="mobile-cta-bar">
+      <a class="btn btn--accent" href="#planificador-2d">Plano 2D Gratis</a>
+      <a class="btn btn--ghost" href="https://wa.me/34689675467">WhatsApp</a>
+    </div>
 
     <script type="module" src="js/app.js"></script>
   </body>
