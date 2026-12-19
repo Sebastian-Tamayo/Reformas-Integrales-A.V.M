@@ -1,6 +1,7 @@
 import { mountBeforeAfter } from "./before-after.js";
 import { mountInstaEmbeds } from "./insta-embeds.js";
 import { mountChatbot } from "./chatbot.js";
+import { mountPlano2d, serializePlanSvg } from "./plano2d-svg.js";
 
 const CONFIG_URL = new URL("../data/site-config.json", import.meta.url);
 
@@ -189,9 +190,16 @@ function paint(config) {
   renderServices(config.services);
   mountBeforeAfter(config.portfolioBeforeAfter);
   mountInstaEmbeds(socials.featuredReels);
+  const visor = mountPlano2d({
+    legalDisclaimer: config.legalDisclaimerPlano || "",
+  });
   mountChatbot({
     whatsappE164: brand.whatsappE164,
     legalDisclaimer: config.legalDisclaimerPlano || "",
+    getPlanSvgMarkup: () => {
+      const svg = visor && visor.getSvg();
+      return svg ? serializePlanSvg(svg) : "";
+    },
   });
 
   if (brand.name) {
@@ -216,7 +224,15 @@ async function init() {
     setPendingOrText("[data-instagram]", "[PENDIENTE_URL_INSTAGRAM]");
     setPendingOrText("[data-facebook]", "[PENDIENTE_URL_FACEBOOK]");
     setPendingOrText("[data-tiktok]", "[PENDIENTE_URL_TIKTOK]");
-    mountChatbot({ whatsappE164: "[PENDIENTE_WHATSAPP]", legalDisclaimer: "" });
+    const visor = mountPlano2d({ legalDisclaimer: "" });
+    mountChatbot({
+      whatsappE164: "[PENDIENTE_WHATSAPP]",
+      legalDisclaimer: "",
+      getPlanSvgMarkup: () => {
+        const svg = visor && visor.getSvg();
+        return svg ? serializePlanSvg(svg) : "";
+      },
+    });
     console.error(error);
   }
 }

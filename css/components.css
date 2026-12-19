@@ -101,7 +101,9 @@ p {
 .chatbot input:focus-visible,
 .chatbot select:focus-visible,
 .chatbot button:focus-visible,
-.chatbot a:focus-visible {
+.chatbot a:focus-visible,
+.visor-2d button:focus-visible,
+.visor-2d a:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 3px;
 }
@@ -361,6 +363,41 @@ p {
 
 .tools-panel {
   min-height: 18rem;
+}
+
+.visor-2d {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.plano2d-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: #fff;
+}
+
+.plano2d-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-ink-muted);
+  font-size: 0.86rem;
+}
+
+.plano2d-note {
+  margin: 0;
+  font-size: 0.86rem;
+}
+
+.chatbot .visor-export,
+.chatbot-panel .btn + .btn {
+  margin-top: 0;
 }
 
 .chatbot-root,
