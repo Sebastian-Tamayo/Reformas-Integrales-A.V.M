@@ -7,6 +7,96 @@ const CONFIG_URL = new URL("../data/site-config.json", import.meta.url);
 
 const PENDING_MARK = "[PENDIENTE";
 
+const SPACE_PROFILES = {
+  cocina: {
+    tab: "Cocina",
+    duration: "Duración orientativa habitual: 3 a 4 semanas (según alcance)",
+    summary:
+      "Renovación completa de instalaciones y acabados para ganar almacenaje, iluminación de trabajo y durabilidad diaria.",
+    trades: [
+      "Fontanería y desagües",
+      "Electricidad reforzada",
+      "Alicatado y solado",
+      "Pladur / falso techo",
+      "Carpintería e iluminación",
+    ],
+    checks: [
+      "Sección de línea eléctrica para inducción/horno",
+      "Ubicación exacta de tomas de agua y salida de humos",
+      "Plomo de paredes y escuadras para mobiliario",
+    ],
+    cta: "Simular mi Cocina en el Planificador 2D →",
+    room: "Cocina",
+  },
+  bano: {
+    tab: "Baño",
+    duration: "Duración orientativa habitual: 2 a 3 semanas (según alcance)",
+    summary:
+      "Cambio de bañera por plato de ducha a ras, renovación integral de tuberías, impermeabilización y porcelánico de cualquier formato.",
+    trades: [
+      "Fontanería sanitaria",
+      "Impermeabilización",
+      "Alicatado gran formato / Microcemento",
+      "Electricidad IP44",
+      "Sanitarios y mampara",
+    ],
+    checks: [
+      "Pendiente real y altura de bote sifónico / bajante",
+      "Aislamiento antihumedad en zona húmeda",
+      "Cotas de paso y apertura sin colisiones",
+    ],
+    cta: "Simular mi Baño en el Planificador 2D →",
+    room: "Baño",
+  },
+  vivienda: {
+    tab: "Vivienda Integral",
+    duration: "Duración orientativa: definida por fases tras medición láser",
+    summary:
+      "Redistribución completa de tabiquería, renovación de redes de agua y luz, alisado de paredes (adiós gotelé), suelos continuos y carpintería.",
+    trades: [
+      "Demolición y albañilería",
+      "Fontanería completa",
+      "Cuadro y red eléctrica",
+      "Pladur y aislamiento",
+      "Quitar gotelé, pintura y suelos",
+    ],
+    checks: [
+      "Identificación de muros de carga vs. tabiquería",
+      "Estado del cuadro eléctrico general y acometidas",
+      "Planificación de acopios y protección de zonas comunes",
+    ],
+    cta: "Iniciar Reforma Integral en Planificador 2D →",
+    room: "Reforma integral",
+  },
+  local: {
+    tab: "Local Comercial",
+    duration: "Duración orientativa: ajustada a fecha objetivo de apertura",
+    summary:
+      "Adecuación ágil de locales en Asturias con coordinación cerrada de oficios para cumplir plazos de apertura sin tiempos muertos.",
+    trades: [
+      "Albañilería y pladur",
+      "Instalación eléctrica e iluminación",
+      "Fontanería y aseos",
+      "Microcemento / pavimentos resistentes",
+      "Fachada y pintura",
+    ],
+    checks: [
+      "Alturas libres para falso techo e instalaciones",
+      "Accesibilidad, pasos y ventilación",
+      "Potencia eléctrica y zonificación de cargas",
+    ],
+    cta: "Simular mi Local en Planificador 2D →",
+    room: "Local",
+  },
+};
+
+const ROOM_BUTTON_BY_GO = {
+  Cocina: "Cocina",
+  Baño: "Baño",
+  Local: "Local",
+  "Reforma integral": "",
+};
+
 function isPending(value) {
   return typeof value !== "string" || value.trim() === "" || value.includes(PENDING_MARK);
 }
@@ -207,7 +297,169 @@ function paint(config) {
   }
 }
 
+function prefersReducedMotion() {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+function fillSpacePanel(panel, profile) {
+  panel.replaceChildren();
+
+  const copy = document.createElement("div");
+  copy.className = "space-panel__copy";
+
+  const duration = document.createElement("p");
+  duration.className = "space-panel__duration";
+  duration.textContent = profile.duration;
+
+  const summary = document.createElement("p");
+  summary.textContent = profile.summary;
+
+  const tradesTitle = document.createElement("h3");
+  tradesTitle.textContent = "Gremios incluidos";
+
+  const chips = document.createElement("ul");
+  chips.className = "space-chips";
+  profile.trades.forEach((trade) => {
+    const item = document.createElement("li");
+    item.textContent = trade;
+    chips.append(item);
+  });
+
+  copy.append(duration, summary, tradesTitle, chips);
+
+  const inspect = document.createElement("div");
+  inspect.className = "space-panel__inspect";
+
+  const checksTitle = document.createElement("h3");
+  checksTitle.textContent = "Inspección láser en obra";
+
+  const checks = document.createElement("ul");
+  checks.className = "space-checks";
+  profile.checks.forEach((check) => {
+    const item = document.createElement("li");
+    item.textContent = check;
+    checks.append(item);
+  });
+
+  const cta = document.createElement("button");
+  cta.type = "button";
+  cta.className = "btn btn--accent";
+  cta.dataset.goRoom = profile.room;
+  cta.textContent = profile.cta;
+
+  inspect.append(checksTitle, checks, cta);
+  panel.append(copy, inspect);
+}
+
+function preselectPlannerRoom(roomName) {
+  const label = ROOM_BUTTON_BY_GO[roomName];
+  if (!label) return;
+
+  const progress = document.querySelector("[data-chatbot-progress]");
+  if (!progress || !progress.textContent.includes("1. Estancia")) return;
+
+  const choices = document.querySelectorAll(".chatbot-choice");
+  const match = Array.from(choices).find((node) => node.textContent.trim() === label);
+  if (match) match.click();
+}
+
+function goToPlanner(roomName) {
+  const target =
+    document.getElementById("planificador-2d") ||
+    document.getElementById("herramientas") ||
+    document.getElementById("chatbot");
+  if (target) {
+    target.scrollIntoView({
+      behavior: prefersReducedMotion() ? "auto" : "smooth",
+      block: "start",
+    });
+  }
+  preselectPlannerRoom(roomName);
+}
+
+function mountSpaces() {
+  const tablist = document.querySelector(".space-tabs");
+  const panel = document.querySelector("[data-space-panel]");
+  if (!tablist || !panel) return;
+
+  const tabs = Array.from(tablist.querySelectorAll("[data-space-tab]"));
+
+  function activate(id) {
+    const profile = SPACE_PROFILES[id];
+    if (!profile) return;
+
+    tabs.forEach((tab) => {
+      const selected = tab.dataset.spaceTab === id;
+      tab.classList.toggle("is-active", selected);
+      tab.setAttribute("aria-selected", selected ? "true" : "false");
+      tab.tabIndex = selected ? 0 : -1;
+    });
+
+    const activeTab = tabs.find((tab) => tab.dataset.spaceTab === id);
+    if (activeTab) panel.setAttribute("aria-labelledby", activeTab.id);
+
+    const reduce = prefersReducedMotion();
+    if (!reduce) panel.classList.add("is-switching");
+
+    window.setTimeout(() => {
+      fillSpacePanel(panel, profile);
+      panel.classList.remove("is-switching");
+    }, reduce ? 0 : 160);
+  }
+
+  tablist.addEventListener("click", (event) => {
+    const tab = event.target.closest("[data-space-tab]");
+    if (!tab) return;
+    activate(tab.dataset.spaceTab);
+  });
+
+  tablist.addEventListener("keydown", (event) => {
+    const current = tabs.findIndex((tab) => tab.getAttribute("aria-selected") === "true");
+    if (current < 0) return;
+    let next = current;
+    if (event.key === "ArrowRight") next = (current + 1) % tabs.length;
+    if (event.key === "ArrowLeft") next = (current - 1 + tabs.length) % tabs.length;
+    if (next === current) return;
+    event.preventDefault();
+    tabs[next].focus();
+    activate(tabs[next].dataset.spaceTab);
+  });
+
+  document.addEventListener("click", (event) => {
+    const trigger = event.target.closest("[data-go-room]");
+    if (!trigger) return;
+    goToPlanner(trigger.dataset.goRoom);
+  });
+
+  fillSpacePanel(panel, SPACE_PROFILES.cocina);
+}
+
+function mountReveal() {
+  const nodes = document.querySelectorAll(".reveal-on-scroll");
+  if (nodes.length === 0) return;
+
+  if (prefersReducedMotion() || !("IntersectionObserver" in window)) {
+    nodes.forEach((node) => node.classList.add("is-visible"));
+    return;
+  }
+
+  const observer = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add("is-visible");
+        observer.unobserve(entry.target);
+      });
+    },
+    { threshold: 0.16, rootMargin: "0px 0px -8% 0px" },
+  );
+
+  nodes.forEach((node) => observer.observe(node));
+}
+
 async function init() {
+  mountSpaces();
+  mountReveal();
   try {
     const response = await fetch(CONFIG_URL, { cache: "no-store" });
     if (!response.ok) {
