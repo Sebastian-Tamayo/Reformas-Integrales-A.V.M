@@ -49,87 +49,66 @@ function reelUrl(reel) {
   return reel.url || reel.href || reel.permalink || "";
 }
 
-function ensureObserver() {
+function mountEmbed(card) {
+  if (card.dataset.embedMounted === "true") return;
+
+  const embedUrl = card.dataset.embedUrl;
+  const permalink = card.dataset.permalink;
+  const title = card.dataset.embedTitle || "Instagram";
+  if (!embedUrl || !permalink) return;
+
+  const frame = document.createElement("iframe");
+  frame.className = "reel-embed";
+  frame.src = embedUrl;
+  frame.title = title;
+  frame.loading = "lazy";
+  frame.referrerPolicy = "strict-origin-when-cross-origin";
+  frame.allow = "encrypted-media; picture-in-picture; fullscreen; autoplay";
+  frame.setAttribute("allowfullscreen", "");
+
+  const link = document.createElement("a");
+  link.className = "reel-card__link";
+  link.href = permalink;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  link.textContent = "Ver en Instagram";
+
+  card.replaceChildren(frame, link);
+  card.dataset.embedMounted = "true";
+}
+
+function mountCards(cards) {
+  cards.forEach((card) => {
+    mountEmbed(card);
+    if (embedObserver) embedObserver.unobserve(card);
+  });
+}
+
+function ensureObserver(cards) {
   if (embedObserver || typeof IntersectionObserver !== "function") return embedObserver;
 
   embedObserver = new IntersectionObserver(
     (entries) => {
-      entries.forEach((entry) => {
-        if (!entry.isIntersecting) return;
-        const facade = entry.target;
-        facade.classList.add("reel-facade--ready");
-        facade.disabled = false;
-        embedObserver.unobserve(facade);
-      });
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      mountCards(cards);
+      embedObserver.disconnect();
     },
-    { rootMargin: "160px 0px", threshold: 0.2 },
+    { rootMargin: "240px 0px", threshold: 0.01 },
   );
 
   return embedObserver;
 }
 
-function activateFacade(card, parsed, title) {
-  const frame = document.createElement("iframe");
-  frame.className = "reel-embed";
-  frame.src = parsed.embedUrl;
-  frame.title = title;
-  frame.loading = "lazy";
-  frame.referrerPolicy = "strict-origin-when-cross-origin";
-  frame.allow = "encrypted-media; picture-in-picture; fullscreen";
-  frame.setAttribute("allowfullscreen", "");
-
-  const link = document.createElement("a");
-  link.className = "reel-card__link";
-  link.href = parsed.permalink;
-  link.target = "_blank";
-  link.rel = "noopener noreferrer";
-  link.textContent = "Ver en Instagram";
-
-  card.replaceChildren();
-  const heading = document.createElement("h3");
-  heading.textContent = title;
-  card.append(heading, frame, link);
-}
-
-function buildFacadeCard(reel, index) {
+function buildEmbedCard(reel, index) {
   const parsed = parsePublicInstagramUrl(reelUrl(reel));
   if (!parsed) return null;
 
-  const title = reelTitle(reel, index, parsed.kind);
   const card = document.createElement("article");
   card.className = "card reel-card";
   card.dataset.reelIndex = String(index);
-
-  const heading = document.createElement("h3");
-  heading.textContent = title;
-
-  const facade = document.createElement("button");
-  facade.className = "reel-facade";
-  facade.type = "button";
-  facade.disabled = true;
-  facade.dataset.reelFacade = "";
-  facade.setAttribute("aria-label", `Reproducir ${title}`);
-
-  const play = document.createElement("span");
-  play.className = "reel-facade__play";
-  play.setAttribute("aria-hidden", "true");
-
-  facade.append(play);
-  facade.addEventListener("click", () => {
-    if (!facade.classList.contains("reel-facade--ready")) return;
-    activateFacade(card, parsed, title);
-  });
-
-  card.append(heading, facade);
-
-  const observer = ensureObserver();
-  if (observer) {
-    observer.observe(facade);
-  } else {
-    facade.classList.add("reel-facade--ready");
-    facade.disabled = false;
-  }
-
+  card.dataset.embedUrl = parsed.embedUrl;
+  card.dataset.permalink = parsed.permalink;
+  card.dataset.embedTitle = reelTitle(reel, index, parsed.kind);
   return card;
 }
 
@@ -139,10 +118,24 @@ export function mountInstaEmbeds(reels) {
 
   const items = Array.isArray(reels) ? reels : [];
   const cards = items
-    .map((reel, index) => buildFacadeCard(reel, index))
+    .map((reel, index) => buildEmbedCard(reel, index))
     .filter(Boolean);
 
   if (cards.length === 0) return;
 
   root.replaceChildren(...cards);
+
+  const section = document.getElementById("reels") || root;
+  const observer = ensureObserver(cards);
+  if (!observer) {
+    mountCards(cards);
+    return;
+  }
+
+  observer.observe(section);
+  const rect = section.getBoundingClientRect();
+  if (rect.bottom >= -240 && rect.top <= window.innerHeight + 240) {
+    mountCards(cards);
+    observer.disconnect();
+  }
 }
