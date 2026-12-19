@@ -47,10 +47,35 @@ p {
 
 .brand {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
+  align-items: center;
   gap: 0.1rem;
   color: inherit;
   text-decoration: none;
+  background: #fff;
+  border-radius: var(--radius-md);
+  padding: 0.28rem 0.45rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.brand__logo {
+  display: block;
+  height: 5rem;
+  width: auto;
+  max-width: min(13rem, 62vw);
+  object-fit: contain;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .brand__name {
@@ -89,6 +114,7 @@ p {
 }
 
 .btn:focus-visible,
+.brand:focus-visible,
 .site-nav a:focus-visible,
 .skip-link:focus-visible,
 .ba-slider__range:focus-visible,
@@ -609,6 +635,11 @@ p {
 }
 
 @media (min-width: 48rem) {
+  .brand__logo {
+    height: 6.35rem;
+    max-width: 16rem;
+  }
+
   .ba-slider__stage {
     aspect-ratio: 16 / 9;
   }

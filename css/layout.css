@@ -6,7 +6,7 @@
 
 html {
   scroll-behavior: smooth;
-  scroll-padding-top: 9.5rem;
+  scroll-padding-top: 12.5rem;
 }
 
 body {
@@ -63,7 +63,7 @@ img {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  padding-block: var(--space-3);
+  padding-block: var(--space-2);
 }
 
 .site-nav {
@@ -89,7 +89,7 @@ img {
 #planificador-2d,
 #chatbot,
 #visor-2d {
-  scroll-margin-top: 9.5rem;
+  scroll-margin-top: 12.5rem;
 }
 
 .section {
@@ -106,13 +106,37 @@ img {
 }
 
 .hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   padding-block: var(--space-6) var(--space-6);
-  background:
-    linear-gradient(160deg, color-mix(in srgb, var(--color-primary) 92%, #000) 0%, var(--color-primary) 58%, color-mix(in srgb, var(--color-primary) 78%, var(--color-accent)) 100%);
+  background: var(--color-primary);
   color: var(--color-on-primary);
 }
 
+.hero__photo {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  object-position: center 42%;
+}
+
+.hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background:
+    linear-gradient(160deg, color-mix(in srgb, var(--color-primary) 82%, #000) 0%, color-mix(in srgb, var(--color-primary) 72%, transparent) 52%, color-mix(in srgb, var(--color-primary) 64%, var(--color-accent)) 100%);
+}
+
 .hero__grid {
+  position: relative;
+  z-index: 2;
   display: grid;
   gap: var(--space-6);
 }
@@ -182,8 +206,12 @@ img {
 }
 
 @media (min-width: 48rem) {
+  :root {
+    --header-h: 7.3rem;
+  }
+
   html {
-    scroll-padding-top: 5.5rem;
+    scroll-padding-top: 8.5rem;
   }
 
   .section,
@@ -192,7 +220,7 @@ img {
   #planificador-2d,
   #chatbot,
   #visor-2d {
-    scroll-margin-top: 5.5rem;
+    scroll-margin-top: 8.5rem;
   }
 
   .hero__grid {
