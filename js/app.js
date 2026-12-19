@@ -6,10 +6,7 @@ function isPending(value) {
   return typeof value !== "string" || value.trim() === "" || value.includes(PENDING_MARK);
 }
 
-function pendingLabel(value) {
-  if (typeof value === "string" && value.includes(PENDING_MARK)) {
-    return `Pendiente ${value}`;
-  }
+function pendingLabel() {
   return "Pendiente";
 }
 
@@ -25,7 +22,7 @@ function setPendingOrText(selector, value) {
     if (isPending(value)) {
       const badge = document.createElement("span");
       badge.className = "pending";
-      badge.textContent = pendingLabel(value);
+      badge.textContent = pendingLabel();
       node.append(badge);
       return;
     }
@@ -146,10 +143,10 @@ function renderReels(reels) {
     if (isPending(url)) {
       const badge = document.createElement("span");
       badge.className = "pending";
-      badge.textContent = pendingLabel(url);
-      note.append("URL del reel: ", badge);
+      badge.textContent = pendingLabel();
+      note.append(badge);
     } else {
-      note.textContent = "Hueco de embed. El reproductor se cargará en una fase posterior.";
+      note.textContent = "Vídeo de obra publicado en redes.";
       card.dataset.reelUrl = url;
     }
 
