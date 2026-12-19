@@ -224,3 +224,22 @@ img {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+@media print {
+  .site-header,
+  .skip-link {
+    display: none !important;
+  }
+
+  #planificador-2d,
+  .visor-2d,
+  .plano2d-svg {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .plano2d-svg {
+    width: 100%;
+    max-height: 240mm;
+  }
+}

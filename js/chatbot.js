@@ -1,7 +1,8 @@
 import { computeMetrics, listWalls, validateGeometry } from "./geometry-validator.js";
 import { MAX_PAYLOAD_BYTES, compressPhotosToWebp, formatBytes } from "./photo-compressor.js";
+import { PLAN_CLEAR, PLAN_UPDATE } from "./plano2d-svg.js";
+import { DOSSIER_WHATSAPP_E164, mountDossierExport } from "./export-dossier.js";
 
-const PENDING_MARK = "[PENDIENTE";
 const STEPS = ["room", "plan", "validate", "photos", "dossier"];
 const ROOM_OPTIONS = [
   { id: "cocina", label: "Cocina" },
@@ -17,31 +18,21 @@ const SHAPE_OPTIONS = [
   { id: "l", label: "En L" },
 ];
 
-function isPending(value) {
-  return typeof value !== "string" || value.trim() === "" || value.includes(PENDING_MARK);
-}
-
-function whatsappDigits(value) {
-  if (isPending(value)) return "";
-  const digits = value.replace(/\D/g, "");
-  return digits.length >= 8 ? digits : "";
-}
-
-function dossierWhatsappText(dossier) {
-  const shape = SHAPE_OPTIONS.find((item) => item.id === dossier.plan.shape);
-  const lines = [
-    "Expediente técnico preliminar — Reformas Integrales A.V.M",
-    `Estancia: ${dossier.room}`,
-    `Planta: ${shape ? shape.label : dossier.plan.shape}`,
-    `Perímetro: ${dossier.metrics.perimeterM.toFixed(2)} m`,
-    `Superficie: ${dossier.metrics.areaM2.toFixed(2)} m²`,
-    `Altura: ${dossier.metrics.heightM.toFixed(2)} m`,
-    `Puertas: ${dossier.plan.doors.length}`,
-    `Ventanas: ${dossier.plan.windows.length}`,
-    `Tomas: ${dossier.plan.outlets.length}`,
-    `Fotos .webp: ${dossier.photos.length}`,
-  ];
-  return lines.join("\n");
+function notifyPlan(state, options) {
+  if (!state.validation || !state.validation.ok || !state.validation.metrics) {
+    document.dispatchEvent(new CustomEvent(PLAN_CLEAR));
+    return;
+  }
+  document.dispatchEvent(
+    new CustomEvent(PLAN_UPDATE, {
+      detail: {
+        room: roomLabel(state),
+        plan: currentPlan(state),
+        metrics: state.validation.metrics,
+        legalDisclaimer: options.legalDisclaimer || "",
+      },
+    }),
+  );
 }
 
 function emptyOpening(kind) {
@@ -183,7 +174,10 @@ function wallOptions(state) {
 function renderLog(root, state, options = {}) {
   const log = root.querySelector("[data-chatbot-log]");
   log.replaceChildren();
-  const canWhatsapp = Boolean(whatsappDigits(options.whatsappE164));
+  const canWhatsapp = Boolean(
+    typeof DOSSIER_WHATSAPP_E164 === "string" &&
+      DOSSIER_WHATSAPP_E164.replace(/\D/g, "").length >= 8,
+  );
 
   const messages = {
     room: "Vamos a preparar un expediente técnico preliminar. ¿Qué estancia quieres reformar?",
@@ -195,7 +189,7 @@ function renderLog(root, state, options = {}) {
     photos:
       "Puedes adjuntar fotos de la estancia. Se comprimen a .webp y el conjunto debe quedar por debajo de 1,5 MB.",
     dossier: canWhatsapp
-      ? "El expediente queda preparado en este dispositivo. Puedes enviarlo por WhatsApp."
+      ? "El expediente y el plano 2D quedan preparados. Puedes enviarlos por WhatsApp."
       : "El expediente queda preparado en este dispositivo. El envío por WhatsApp está pendiente.",
   };
 
@@ -614,41 +608,17 @@ function renderDossier(panel, state, options, rerender) {
     panel.append(el("p", "muted", options.legalDisclaimer));
   }
 
-  const digits = whatsappDigits(options.whatsappE164);
-  if (!digits) {
-    const send = button("Envío por WhatsApp pendiente", "btn btn--accent", () => {});
-    send.disabled = true;
-    send.setAttribute("aria-disabled", "true");
-    panel.append(send);
-    panel.append(
-      el(
-        "p",
-        "muted",
-        "El número de WhatsApp aún no está publicado. El expediente queda guardado aquí, sin envío.",
-      ),
-    );
-  } else {
-    const href = `https://wa.me/${digits}?text=${encodeURIComponent(dossierWhatsappText(dossier))}`;
-    const send = el("a", "btn btn--accent", "Enviar expediente por WhatsApp");
-    send.href = href;
-    send.target = "_blank";
-    send.rel = "noopener noreferrer";
-    panel.append(send);
-    panel.append(
-      el(
-        "p",
-        "muted",
-        dossier.photos.length
-          ? "WhatsApp abre con el resumen del expediente. Las fotos .webp quedan en este dispositivo para que las adjuntes en el chat."
-          : "WhatsApp abre con el resumen del expediente.",
-      ),
-    );
-  }
+  mountDossierExport(panel, {
+    dossier,
+    legalDisclaimer: options.legalDisclaimer || "",
+    getPlanSvgMarkup: options.getPlanSvgMarkup,
+  });
 
   panel.append(
     button("Empezar de nuevo", "btn btn--ghost", () => {
       revokePhotos(state.photos);
       Object.assign(state, createState());
+      document.dispatchEvent(new CustomEvent(PLAN_CLEAR));
       rerender();
     }),
   );
@@ -680,6 +650,12 @@ export function mountChatbot(options = {}) {
     if (state.step === "validate") renderValidate(panel, state, rerender);
     if (state.step === "photos") renderPhotos(panel, state, rerender);
     if (state.step === "dossier") renderDossier(panel, state, options, rerender);
+
+    if (state.step === "validate" || state.step === "photos" || state.step === "dossier") {
+      notifyPlan(state, options);
+    } else {
+      document.dispatchEvent(new CustomEvent(PLAN_CLEAR));
+    }
   }
 
   rerender();
