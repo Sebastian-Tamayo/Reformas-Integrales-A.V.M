@@ -1,20 +1,11 @@
-const PENDING_MARK = "[PENDIENTE";
+export const DOSSIER_WHATSAPP_E164 = "+34653625848";
+export const DOSSIER_WHATSAPP_DIGITS = "34653625848";
 
 const SHAPE_LABELS = {
   rectangular: "Rectangular",
   square: "Cuadrada",
   l: "En L",
 };
-
-function isPending(value) {
-  return typeof value !== "string" || value.trim() === "" || value.includes(PENDING_MARK);
-}
-
-export function whatsappDigits(value) {
-  if (isPending(value)) return "";
-  const digits = value.replace(/\D/g, "");
-  return digits.length >= 8 ? digits : "";
-}
 
 function formatMetric(value, unit) {
   const number = Number(value);
@@ -50,10 +41,9 @@ export function buildDossierText(dossier, extras = {}) {
   return lines.join("\n");
 }
 
-export function buildWhatsappHref(whatsappE164, dossier, extras = {}) {
-  const digits = whatsappDigits(whatsappE164);
-  if (!digits || !dossier) return "";
-  return `https://wa.me/${digits}?text=${encodeURIComponent(buildDossierText(dossier, extras))}`;
+export function buildWhatsappHref(dossier, extras = {}) {
+  if (!dossier) return "";
+  return `https://wa.me/${DOSSIER_WHATSAPP_DIGITS}?text=${encodeURIComponent(buildDossierText(dossier, extras))}`;
 }
 
 export function downloadPlanSvg(svgMarkup, filename = "plano-2d-preliminar.svg") {
@@ -73,7 +63,7 @@ export function downloadPlanSvg(svgMarkup, filename = "plano-2d-preliminar.svg")
 export function mountDossierExport(container, options = {}) {
   if (!container || !options.dossier) return;
 
-  const href = buildWhatsappHref(options.whatsappE164, options.dossier, {
+  const href = buildWhatsappHref(options.dossier, {
     legalDisclaimer: options.legalDisclaimer || "",
   });
 
@@ -87,8 +77,7 @@ export function mountDossierExport(container, options = {}) {
     container.append(send);
     const note = document.createElement("p");
     note.className = "muted";
-    note.textContent =
-      "El número de WhatsApp aún no está publicado. El expediente queda guardado aquí, sin envío.";
+    note.textContent = "El expediente queda guardado aquí, sin envío.";
     container.append(note);
     return;
   }

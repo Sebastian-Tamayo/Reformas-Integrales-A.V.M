@@ -1,9 +1,8 @@
 import { computeMetrics, listWalls, validateGeometry } from "./geometry-validator.js";
 import { MAX_PAYLOAD_BYTES, compressPhotosToWebp, formatBytes } from "./photo-compressor.js";
 import { PLAN_CLEAR, PLAN_UPDATE } from "./plano2d-svg.js";
-import { mountDossierExport } from "./export-dossier.js";
+import { DOSSIER_WHATSAPP_E164, mountDossierExport } from "./export-dossier.js";
 
-const PENDING_MARK = "[PENDIENTE";
 const STEPS = ["room", "plan", "validate", "photos", "dossier"];
 const ROOM_OPTIONS = [
   { id: "cocina", label: "Cocina" },
@@ -18,10 +17,6 @@ const SHAPE_OPTIONS = [
   { id: "square", label: "Cuadrada" },
   { id: "l", label: "En L" },
 ];
-
-function isPending(value) {
-  return typeof value !== "string" || value.trim() === "" || value.includes(PENDING_MARK);
-}
 
 function notifyPlan(state, options) {
   if (!state.validation || !state.validation.ok || !state.validation.metrics) {
@@ -180,9 +175,8 @@ function renderLog(root, state, options = {}) {
   const log = root.querySelector("[data-chatbot-log]");
   log.replaceChildren();
   const canWhatsapp = Boolean(
-    typeof options.whatsappE164 === "string" &&
-      !isPending(options.whatsappE164) &&
-      options.whatsappE164.replace(/\D/g, "").length >= 8,
+    typeof DOSSIER_WHATSAPP_E164 === "string" &&
+      DOSSIER_WHATSAPP_E164.replace(/\D/g, "").length >= 8,
   );
 
   const messages = {
@@ -616,7 +610,6 @@ function renderDossier(panel, state, options, rerender) {
 
   mountDossierExport(panel, {
     dossier,
-    whatsappE164: options.whatsappE164,
     legalDisclaimer: options.legalDisclaimer || "",
     getPlanSvgMarkup: options.getPlanSvgMarkup,
   });
