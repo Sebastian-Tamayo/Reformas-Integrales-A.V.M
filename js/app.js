@@ -1,3 +1,6 @@
+import { mountBeforeAfter } from "./before-after.js";
+import { mountInstaEmbeds } from "./insta-embeds.js";
+
 const CONFIG_URL = new URL("../data/site-config.json", import.meta.url);
 
 const PENDING_MARK = "[PENDIENTE";
@@ -68,93 +71,6 @@ function renderServices(services) {
   });
 }
 
-function isLocalWebp(path) {
-  return typeof path === "string" && path.endsWith(".webp") && !/^https?:/i.test(path);
-}
-
-function makeImage(src, alt) {
-  const img = document.createElement("img");
-  img.src = src;
-  img.alt = alt;
-  img.loading = "lazy";
-  img.decoding = "async";
-  return img;
-}
-
-function renderPortfolio(pairs) {
-  const root = document.querySelector("[data-portfolio]");
-  if (!root) return;
-
-  const items = Array.isArray(pairs) ? pairs : [];
-  if (items.length === 0) return;
-
-  root.replaceChildren();
-
-  items.forEach((pair, index) => {
-    const article = document.createElement("article");
-    article.className = "before-after__pair card";
-
-    const beforePane = document.createElement("div");
-    beforePane.className = "before-after__pane";
-    const afterPane = document.createElement("div");
-    afterPane.className = "before-after__pane";
-
-    const beforeSrc = pair && (pair.before || pair.antes);
-    const afterSrc = pair && (pair.after || pair.despues);
-    const title = (pair && (pair.title || pair.titulo)) || `Comparativa ${index + 1}`;
-
-    if (isLocalWebp(beforeSrc)) {
-      beforePane.append(makeImage(beforeSrc, `${title}: antes`));
-    } else {
-      beforePane.textContent = "Antes — imagen pendiente";
-    }
-
-    if (isLocalWebp(afterSrc)) {
-      afterPane.append(makeImage(afterSrc, `${title}: después`));
-    } else {
-      afterPane.textContent = "Después — imagen pendiente";
-    }
-
-    article.append(beforePane, afterPane);
-    root.append(article);
-  });
-}
-
-function renderReels(reels) {
-  const root = document.querySelector("[data-reels]");
-  if (!root) return;
-
-  const items = Array.isArray(reels) ? reels : [];
-  if (items.length === 0) return;
-
-  root.replaceChildren();
-
-  items.forEach((reel, index) => {
-    const card = document.createElement("article");
-    card.className = "card reel-card";
-    card.dataset.reelIndex = String(index);
-
-    const title = document.createElement("h3");
-    title.textContent = (reel && (reel.title || reel.titulo)) || `Reel ${index + 1}`;
-
-    const note = document.createElement("p");
-    note.className = "muted";
-    const url = reel && (reel.url || reel.href || reel.permalink);
-    if (isPending(url)) {
-      const badge = document.createElement("span");
-      badge.className = "pending";
-      badge.textContent = pendingLabel();
-      note.append(badge);
-    } else {
-      note.textContent = "Vídeo de obra publicado en redes.";
-      card.dataset.reelUrl = url;
-    }
-
-    card.append(title, note);
-    root.append(card);
-  });
-}
-
 function showConfigError(message) {
   const banner = document.querySelector("[data-config-status]");
   if (!banner) return;
@@ -175,8 +91,8 @@ function paint(config) {
   setPendingOrText("[data-instagram]", socials.instagramProfile);
   setText("[data-legal-disclaimer]", config.legalDisclaimerPlano || "");
   renderServices(config.services);
-  renderPortfolio(config.portfolioBeforeAfter);
-  renderReels(socials.featuredReels);
+  mountBeforeAfter(config.portfolioBeforeAfter);
+  mountInstaEmbeds(socials.featuredReels);
 
   if (brand.name) {
     document.title = brand.name;
