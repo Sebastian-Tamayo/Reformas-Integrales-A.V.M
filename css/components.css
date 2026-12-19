@@ -326,7 +326,6 @@ p {
 .reel-facade {
   display: grid;
   place-items: center;
-  gap: var(--space-3);
   width: 100%;
   min-height: 16rem;
   padding: var(--space-5);
@@ -347,13 +346,19 @@ p {
   border-style: solid;
 }
 
+.reel-facade--ready:hover .reel-facade__play,
+.reel-facade--ready:focus-visible .reel-facade__play {
+  transform: scale(1.06);
+}
+
 .reel-facade__play {
-  width: 3.25rem;
-  height: 3.25rem;
+  width: 4rem;
+  height: 4rem;
   border-radius: 999px;
   background: var(--color-accent);
   box-shadow: var(--shadow-md);
   position: relative;
+  transition: transform 0.15s ease;
 }
 
 .reel-facade__play::after {
@@ -362,13 +367,9 @@ p {
   top: 50%;
   left: 54%;
   border-style: solid;
-  border-width: 0.55rem 0 0.55rem 0.9rem;
+  border-width: 0.7rem 0 0.7rem 1.15rem;
   border-color: transparent transparent transparent #fff;
   transform: translate(-50%, -50%);
-}
-
-.reel-facade__label {
-  font-weight: 650;
 }
 
 .reel-embed {

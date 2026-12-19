@@ -96,7 +96,6 @@ function buildFacadeCard(reel, index) {
   if (!parsed) return null;
 
   const title = reelTitle(reel, index, parsed.kind);
-  const isPost = parsed.kind === "p";
   const card = document.createElement("article");
   card.className = "card reel-card";
   card.dataset.reelIndex = String(index);
@@ -109,17 +108,13 @@ function buildFacadeCard(reel, index) {
   facade.type = "button";
   facade.disabled = true;
   facade.dataset.reelFacade = "";
-  facade.setAttribute("aria-label", isPost ? `Ver ${title}` : `Reproducir ${title}`);
+  facade.setAttribute("aria-label", `Reproducir ${title}`);
 
   const play = document.createElement("span");
   play.className = "reel-facade__play";
   play.setAttribute("aria-hidden", "true");
 
-  const label = document.createElement("span");
-  label.className = "reel-facade__label";
-  label.textContent = isPost ? "Ver publicación" : "Reproducir Reel";
-
-  facade.append(play, label);
+  facade.append(play);
   facade.addEventListener("click", () => {
     if (!facade.classList.contains("reel-facade--ready")) return;
     activateFacade(card, parsed, title);
