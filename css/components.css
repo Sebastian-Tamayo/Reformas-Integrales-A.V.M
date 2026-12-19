@@ -242,7 +242,7 @@ p {
   font-size: 0.95rem;
 }
 
-@media (min-width: 540px) {
+@media (min-width: 380px) {
   .service-list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
