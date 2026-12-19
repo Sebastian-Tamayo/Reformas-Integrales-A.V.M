@@ -1,5 +1,6 @@
 import { mountBeforeAfter } from "./before-after.js";
 import { mountInstaEmbeds } from "./insta-embeds.js";
+import { mountChatbot } from "./chatbot.js";
 
 const CONFIG_URL = new URL("../data/site-config.json", import.meta.url);
 
@@ -93,6 +94,10 @@ function paint(config) {
   renderServices(config.services);
   mountBeforeAfter(config.portfolioBeforeAfter);
   mountInstaEmbeds(socials.featuredReels);
+  mountChatbot({
+    whatsappE164: brand.whatsappE164,
+    legalDisclaimer: config.legalDisclaimerPlano || "",
+  });
 
   if (brand.name) {
     document.title = brand.name;
@@ -113,6 +118,7 @@ async function init() {
     setPendingOrText("[data-phone]", "[PENDIENTE_TELEFONO]");
     setPendingOrText("[data-whatsapp]", "[PENDIENTE_WHATSAPP]");
     setPendingOrText("[data-instagram]", "[PENDIENTE_URL_INSTAGRAM]");
+    mountChatbot({ whatsappE164: "[PENDIENTE_WHATSAPP]", legalDisclaimer: "" });
     console.error(error);
   }
 }
