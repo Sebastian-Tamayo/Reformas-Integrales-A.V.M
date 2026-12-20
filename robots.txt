@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://reformas-integrales-avm.vercel.app/sitemap.xml
