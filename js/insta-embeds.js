@@ -2,8 +2,6 @@ const PENDING_MARK = "[PENDIENTE";
 const INSTAGRAM_HOSTS = new Set(["instagram.com", "www.instagram.com"]);
 const PERMALINK_RE = /^\/(p|reel|reels|tv)\/([A-Za-z0-9_-]+)\/?$/;
 
-let embedObserver = null;
-
 function isPending(value) {
   return typeof value !== "string" || value.trim() === "" || value.includes(PENDING_MARK);
 }
@@ -49,6 +47,16 @@ function reelUrl(reel) {
   return reel.url || reel.href || reel.permalink || "";
 }
 
+function instagramLink(permalink) {
+  const link = document.createElement("a");
+  link.className = "reel-card__link";
+  link.href = permalink;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  link.textContent = "Ver en Instagram";
+  return link;
+}
+
 function mountEmbed(card) {
   if (card.dataset.embedMounted === "true") return;
 
@@ -66,37 +74,28 @@ function mountEmbed(card) {
   frame.allow = "encrypted-media; picture-in-picture; fullscreen; autoplay";
   frame.setAttribute("allowfullscreen", "");
 
-  const link = document.createElement("a");
-  link.className = "reel-card__link";
-  link.href = permalink;
-  link.target = "_blank";
-  link.rel = "noopener noreferrer";
-  link.textContent = "Ver en Instagram";
-
-  card.replaceChildren(frame, link);
+  card.replaceChildren(frame, instagramLink(permalink));
   card.dataset.embedMounted = "true";
 }
 
-function mountCards(cards) {
-  cards.forEach((card) => {
+function mountFacade(card) {
+  const title = card.dataset.embedTitle || "Instagram";
+  const permalink = card.dataset.permalink;
+  const heading = document.createElement("p");
+  heading.className = "slot__label";
+  heading.textContent = title;
+
+  const play = document.createElement("button");
+  play.type = "button";
+  play.className = "btn btn--accent";
+  play.textContent = "Reproducir vídeo de Instagram";
+  play.addEventListener("click", () => {
     mountEmbed(card);
-    if (embedObserver) embedObserver.unobserve(card);
   });
-}
 
-function ensureObserver(cards) {
-  if (embedObserver || typeof IntersectionObserver !== "function") return embedObserver;
-
-  embedObserver = new IntersectionObserver(
-    (entries) => {
-      if (!entries.some((entry) => entry.isIntersecting)) return;
-      mountCards(cards);
-      embedObserver.disconnect();
-    },
-    { rootMargin: "240px 0px", threshold: 0.01 },
-  );
-
-  return embedObserver;
+  const nodes = [heading, play];
+  if (permalink) nodes.push(instagramLink(permalink));
+  card.replaceChildren(...nodes);
 }
 
 function buildEmbedCard(reel, index) {
@@ -109,6 +108,7 @@ function buildEmbedCard(reel, index) {
   card.dataset.embedUrl = parsed.embedUrl;
   card.dataset.permalink = parsed.permalink;
   card.dataset.embedTitle = reelTitle(reel, index, parsed.kind);
+  mountFacade(card);
   return card;
 }
 
@@ -124,18 +124,4 @@ export function mountInstaEmbeds(reels) {
   if (cards.length === 0) return;
 
   root.replaceChildren(...cards);
-
-  const section = document.getElementById("reels") || root;
-  const observer = ensureObserver(cards);
-  if (!observer) {
-    mountCards(cards);
-    return;
-  }
-
-  observer.observe(section);
-  const rect = section.getBoundingClientRect();
-  if (rect.bottom >= -240 && rect.top <= window.innerHeight + 240) {
-    mountCards(cards);
-    observer.disconnect();
-  }
 }

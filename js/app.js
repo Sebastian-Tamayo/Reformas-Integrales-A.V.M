@@ -243,6 +243,18 @@ function showConfigError(message) {
   banner.textContent = message;
 }
 
+function staticLegalDisclaimer() {
+  const node = document.querySelector("[data-legal-disclaimer]");
+  return node && node.textContent ? node.textContent.trim() : "";
+}
+
+function resolveLegalDisclaimer(value) {
+  if (typeof value === "string" && value.trim() && !value.includes(PENDING_MARK)) {
+    return value.trim();
+  }
+  return staticLegalDisclaimer();
+}
+
 function paint(config) {
   const brand = config.brand || {};
   const socials = config.socials || {};
@@ -276,16 +288,17 @@ function paint(config) {
     socialHref(socials.tiktok, new Set(["tiktok.com", "www.tiktok.com"])),
     socialLabel(socials.tiktok, "TikTok"),
   );
-  setText("[data-legal-disclaimer]", config.legalDisclaimerPlano || "");
+  const legalDisclaimer = resolveLegalDisclaimer(config.legalDisclaimerPlano);
+  setText("[data-legal-disclaimer]", legalDisclaimer);
   renderServices(config.services);
   mountBeforeAfter(config.portfolioBeforeAfter);
   mountInstaEmbeds(socials.featuredReels);
   const visor = mountPlano2d({
-    legalDisclaimer: config.legalDisclaimerPlano || "",
+    legalDisclaimer,
   });
   mountChatbot({
     whatsappE164: brand.whatsappE164,
-    legalDisclaimer: config.legalDisclaimerPlano || "",
+    legalDisclaimer,
     getPlanSvgMarkup: () => {
       const svg = visor && visor.getSvg();
       return svg ? serializePlanSvg(svg) : "";
@@ -476,10 +489,11 @@ async function init() {
     setPendingOrText("[data-instagram]", "[PENDIENTE_URL_INSTAGRAM]");
     setPendingOrText("[data-facebook]", "[PENDIENTE_URL_FACEBOOK]");
     setPendingOrText("[data-tiktok]", "[PENDIENTE_URL_TIKTOK]");
-    const visor = mountPlano2d({ legalDisclaimer: "" });
+    const legalDisclaimer = staticLegalDisclaimer();
+    const visor = mountPlano2d({ legalDisclaimer });
     mountChatbot({
       whatsappE164: "[PENDIENTE_WHATSAPP]",
-      legalDisclaimer: "",
+      legalDisclaimer,
       getPlanSvgMarkup: () => {
         const svg = visor && visor.getSvg();
         return svg ? serializePlanSvg(svg) : "";

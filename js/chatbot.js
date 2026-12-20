@@ -4,6 +4,9 @@ import { PLAN_CLEAR, PLAN_UPDATE } from "./plano2d-svg.js";
 import { DOSSIER_WHATSAPP_E164, mountDossierExport } from "./export-dossier.js";
 
 const STEPS = ["room", "plan", "validate", "photos", "dossier"];
+const STORAGE_KEY = "riavm-expediente-v1";
+const PHOTO_RESTORE_MSG =
+  "Las fotos no se conservan al recargar la página. Vuelve a adjuntar las fotos de la estancia para continuar.";
 const ROOM_OPTIONS = [
   { id: "cocina", label: "Cocina" },
   { id: "bano", label: "Baño" },
@@ -62,6 +65,7 @@ function createState() {
     validation: null,
     photos: [],
     photoCount: 0,
+    photosNeedReattach: false,
     photoError: "",
     compressing: false,
     scopeWanted: false,
@@ -212,6 +216,168 @@ function revokePhotos(photos) {
   });
 }
 
+function asString(value, fallback = "") {
+  return typeof value === "string" ? value : fallback;
+}
+
+function asStringList(value) {
+  return Array.isArray(value) ? value.filter((item) => typeof item === "string") : [];
+}
+
+function asOpenings(value, kind) {
+  if (!Array.isArray(value)) return kind === "door" ? [emptyOpening("door")] : [];
+  return value
+    .filter((item) => item && typeof item === "object")
+    .map((item) => {
+      const opening = emptyOpening(kind);
+      Object.keys(opening).forEach((key) => {
+        if (typeof item[key] === "string") opening[key] = item[key];
+      });
+      return opening;
+    });
+}
+
+function persistableDossier(dossier) {
+  if (!dossier || typeof dossier !== "object") return null;
+  const photos = Array.isArray(dossier.photos)
+    ? dossier.photos.map((photo) => ({
+        name: asString(photo && photo.name),
+        bytes: Number(photo && photo.bytes) || 0,
+        type: "image/webp",
+        width: Number(photo && photo.width) || 0,
+        height: Number(photo && photo.height) || 0,
+      }))
+    : [];
+  return {
+    room: asString(dossier.room),
+    plan: dossier.plan && typeof dossier.plan === "object" ? dossier.plan : {},
+    metrics: dossier.metrics && typeof dossier.metrics === "object" ? dossier.metrics : null,
+    photos,
+    photoBytes: Number(dossier.photoBytes) || 0,
+    photoCount: Number(dossier.photoCount) || photos.length,
+    scopeWanted: Boolean(dossier.scopeWanted),
+    removeItems: asStringList(dossier.removeItems),
+    installItems: asStringList(dossier.installItems),
+    clientDetails: asString(dossier.clientDetails),
+    whatsapp: { status: "pending" },
+    createdAt: asString(dossier.createdAt),
+  };
+}
+
+function persistState(state) {
+  try {
+    const payload = {
+      step: STEPS.includes(state.step) ? state.step : "room",
+      roomId: asString(state.roomId),
+      roomCustom: asString(state.roomCustom),
+      shape: asString(state.shape),
+      lengthM: asString(state.lengthM),
+      widthM: asString(state.widthM),
+      heightM: asString(state.heightM, "2.50"),
+      cutLengthM: asString(state.cutLengthM),
+      cutWidthM: asString(state.cutWidthM),
+      doors: state.doors,
+      windows: state.windows,
+      outlets: state.outlets,
+      photoCount: Number(state.photoCount) || state.photos.length || 0,
+      photosNeedReattach: Boolean(state.photosNeedReattach),
+      scopeWanted: Boolean(state.scopeWanted),
+      removeItems: asStringList(state.removeItems),
+      installItems: asStringList(state.installItems),
+      removeOther: asString(state.removeOther),
+      installOther: asString(state.installOther),
+      clientDetails: asString(state.clientDetails),
+      dossier: persistableDossier(state.dossier),
+    };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+  } catch {
+    /* quota or private mode: keep the in-memory expediente */
+  }
+}
+
+function clearPersistedState() {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
+function restoreState() {
+  const state = createState();
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return state;
+    const saved = JSON.parse(raw);
+    if (!saved || typeof saved !== "object") return state;
+
+    const roomIds = new Set(ROOM_OPTIONS.map((item) => item.id));
+    const shapes = new Set(SHAPE_OPTIONS.map((item) => item.id));
+    state.roomId = roomIds.has(saved.roomId) ? saved.roomId : "";
+    state.roomCustom = asString(saved.roomCustom).slice(0, 40);
+    state.shape = shapes.has(saved.shape) ? saved.shape : "";
+    state.lengthM = asString(saved.lengthM);
+    state.widthM = asString(saved.widthM);
+    state.heightM = asString(saved.heightM, "2.50");
+    state.cutLengthM = asString(saved.cutLengthM);
+    state.cutWidthM = asString(saved.cutWidthM);
+    state.doors = asOpenings(saved.doors, "door");
+    if (state.doors.length === 0) state.doors = [emptyOpening("door")];
+    state.windows = asOpenings(saved.windows, "window");
+    state.outlets = asOpenings(saved.outlets, "outlet");
+    state.scopeWanted = Boolean(saved.scopeWanted);
+    state.removeItems = asStringList(saved.removeItems);
+    state.installItems = asStringList(saved.installItems);
+    state.removeOther = asString(saved.removeOther).slice(0, 120);
+    state.installOther = asString(saved.installOther).slice(0, 120);
+    state.clientDetails = asString(saved.clientDetails).slice(0, 800);
+    state.photoCount = Number(saved.photoCount) > 0 ? Number(saved.photoCount) : 0;
+    state.photos = [];
+    state.photosNeedReattach = state.photoCount > 0 || Boolean(saved.photosNeedReattach);
+
+    const savedStep = STEPS.includes(saved.step) ? saved.step : "room";
+    state.step = savedStep;
+
+    if (!state.roomId || (state.roomId === "otra" && !state.roomCustom.trim())) {
+      state.step = "room";
+      return state;
+    }
+    if (state.step !== "room" && !state.shape) {
+      state.step = "plan";
+      return state;
+    }
+
+    if (state.step === "validate" || state.step === "photos" || state.step === "dossier") {
+      state.validation = validateGeometry(currentPlan(state));
+      if (!state.validation.ok) {
+        state.step = "validate";
+        state.dossier = null;
+        return state;
+      }
+    }
+
+    if (state.photosNeedReattach && (state.step === "photos" || state.step === "dossier")) {
+      state.step = "photos";
+      state.dossier = null;
+      if (state.scopeWanted) {
+        state.scopeError = "Para la vista orientativa hace falta al menos 1 foto.";
+      }
+      return state;
+    }
+
+    if (state.step === "dossier") {
+      const restored = persistableDossier(saved.dossier);
+      state.dossier =
+        restored && restored.metrics && restored.plan && restored.plan.shape
+          ? restored
+          : buildDossier(state);
+    }
+  } catch {
+    return createState();
+  }
+  return state;
+}
+
 const WALLS_BY_SHAPE = {
   rectangular: [
     { id: "south", label: "Pared sur" },
@@ -244,6 +410,23 @@ function wallOptions(state) {
       label: Number.isFinite(lengthM) ? `${wall.label} (${lengthM.toFixed(2)} m)` : wall.label,
     };
   });
+}
+
+function refreshOpeningWalls(panel, state) {
+  const walls = wallOptions(state);
+  const options = walls.length ? walls : [{ id: "", label: "Indica primero las cotas" }];
+  panel.querySelectorAll(".chatbot-opening select").forEach((select) => {
+    const current = select.value;
+    select.replaceChildren();
+    options.forEach((option) => {
+      const node = document.createElement("option");
+      node.value = option.id;
+      node.textContent = option.label;
+      select.append(node);
+    });
+    if (options.some((option) => option.id === current)) select.value = current;
+  });
+  persistState(state);
 }
 
 function renderLog(root, state, options = {}) {
@@ -330,7 +513,7 @@ function renderOpeningList(panel, state, kind, rerender) {
   const walls = wallOptions(state);
   const block = el("div", "chatbot-openings");
   const head = el("div", "chatbot-openings__head");
-  head.append(el("h4", "", titles[kind]));
+  head.append(el("h3", "", titles[kind]));
   head.append(
     button("Añadir", "btn btn--ghost chatbot-mini", () => {
       items.push(emptyOpening(kind));
@@ -430,6 +613,7 @@ function renderPlan(panel, state, rerender) {
   if (!state.shape) return;
 
   const dims = el("div", "chatbot-dims");
+  const commitDims = () => refreshOpeningWalls(panel, state);
   dims.append(
     field(
       state.shape === "square" ? "Lado (m)" : "Largo (m)",
@@ -439,7 +623,7 @@ function renderPlan(panel, state, rerender) {
           state.lengthM = value;
           if (state.shape === "square") state.widthM = value;
         },
-        rerender,
+        commitDims,
       ),
     ),
   );
@@ -452,7 +636,7 @@ function renderPlan(panel, state, rerender) {
           (value) => {
             state.widthM = value;
           },
-          rerender,
+          commitDims,
         ),
       ),
     );
@@ -465,7 +649,7 @@ function renderPlan(panel, state, rerender) {
         (value) => {
           state.heightM = value;
         },
-        rerender,
+        commitDims,
       ),
     ),
   );
@@ -478,7 +662,7 @@ function renderPlan(panel, state, rerender) {
           (value) => {
             state.cutLengthM = value;
           },
-          rerender,
+          commitDims,
         ),
       ),
       field(
@@ -488,7 +672,7 @@ function renderPlan(panel, state, rerender) {
           (value) => {
             state.cutWidthM = value;
           },
-          rerender,
+          commitDims,
         ),
       ),
     );
@@ -584,6 +768,7 @@ function renderPhotos(panel, state, rerender) {
           url: URL.createObjectURL(photo.blob),
         }));
         state.photoCount = state.photos.length;
+        state.photosNeedReattach = false;
         if (state.scopeWanted && state.photoCount > 0 && state.scopeError.includes("foto")) {
           state.scopeError = "";
         }
@@ -600,7 +785,9 @@ function renderPhotos(panel, state, rerender) {
   if (state.compressing) {
     panel.append(el("p", "muted", "Comprimiendo fotos a .webp…"));
   }
-  if (state.photoError) {
+  if (state.photosNeedReattach && state.photos.length === 0) {
+    panel.append(el("p", "chatbot-errors", PHOTO_RESTORE_MSG));
+  } else if (state.photoError) {
     panel.append(el("p", "chatbot-errors", state.photoError));
   }
 
@@ -644,6 +831,7 @@ function renderPhotos(panel, state, rerender) {
     const total = state.photos.reduce((sum, photo) => sum + photo.bytes, 0);
     if (total >= MAX_PAYLOAD_BYTES) return;
     state.photoCount = state.photos.length;
+    state.photosNeedReattach = false;
     if (state.scopeWanted) {
       if (state.photoCount < 1) {
         state.scopeError = "Para la vista orientativa hace falta al menos 1 foto.";
@@ -723,7 +911,7 @@ function renderScope(panel, state, rerender) {
 
 function renderScopeGroup(title, labels, selected, rerender) {
   const group = el("div", "scope-group");
-  group.append(el("h4", "scope-group__title", title));
+  group.append(el("h3", "scope-group__title", title));
   const chips = el("div", "scope-group__chips");
   labels.forEach((label) => {
     const chip = button(label, "scope-chip", () => {
@@ -842,6 +1030,7 @@ function renderDossier(panel, state, options, rerender) {
     button("Empezar de nuevo", "btn btn--ghost", () => {
       revokePhotos(state.photos);
       Object.assign(state, createState());
+      clearPersistedState();
       document.dispatchEvent(new CustomEvent(PLAN_CLEAR));
       rerender();
     }),
@@ -853,9 +1042,10 @@ export function mountChatbot(options = {}) {
   if (!host) return;
 
   const root = host.matches("[data-chatbot-root]") ? host : host.querySelector("[data-chatbot-root]") || host;
-  const state = createState();
+  const state = restoreState();
 
   function rerender() {
+    persistState(state);
     root.replaceChildren();
     root.classList.add("chatbot");
 
@@ -881,6 +1071,14 @@ export function mountChatbot(options = {}) {
       document.dispatchEvent(new CustomEvent(PLAN_CLEAR));
     }
   }
+
+  const saveNow = () => persistState(state);
+  root.addEventListener("input", saveNow);
+  root.addEventListener("change", saveNow);
+  window.addEventListener("pagehide", saveNow);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") saveNow();
+  });
 
   rerender();
 }
