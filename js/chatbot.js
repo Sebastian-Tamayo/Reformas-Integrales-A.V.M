@@ -629,7 +629,15 @@ function renderPhotos(panel, state, rerender) {
       rerender();
     }),
   );
-  const next = button(state.photos.length ? "Cerrar expediente" : "Continuar sin fotos", "btn btn--accent", () => {
+  const needsPhoto = state.scopeWanted && state.photos.length < 1;
+  const nextLabel = state.scopeWanted
+    ? needsPhoto
+      ? "Adjunta al menos 1 foto"
+      : "Cerrar expediente"
+    : state.photos.length
+      ? "Cerrar expediente"
+      : "Continuar sin fotos";
+  const next = button(nextLabel, "btn btn--accent", () => {
     if (state.compressing || state.photoError) return;
     const total = state.photos.reduce((sum, photo) => sum + photo.bytes, 0);
     if (total >= MAX_PAYLOAD_BYTES) return;
@@ -655,7 +663,7 @@ function renderPhotos(panel, state, rerender) {
     state.step = "dossier";
     rerender();
   });
-  next.disabled = state.compressing || Boolean(state.photoError);
+  next.disabled = state.compressing || Boolean(state.photoError) || needsPhoto;
   actions.append(next);
   panel.append(actions);
 }

@@ -495,6 +495,18 @@ p {
 .chatbot {
   display: grid;
   gap: var(--space-4);
+  scroll-margin-top: 5.25rem;
+  scroll-margin-bottom: 6.5rem;
+}
+
+#chatbot,
+.chatbot-panel,
+.scope-toggle,
+.scope-group,
+.scope-chip,
+.wa-photo-alert {
+  scroll-margin-top: 5.25rem;
+  scroll-margin-bottom: 6.5rem;
 }
 
 .chatbot-progress {
