@@ -1,4 +1,6 @@
 export const MAX_PAYLOAD_BYTES = Math.floor(1.5 * 1024 * 1024);
+export const MAX_SOURCE_FILE_BYTES = 12 * 1024 * 1024;
+export const MAX_SOURCE_FILES = 8;
 
 const START_MAX_EDGE = 1600;
 const MIN_MAX_EDGE = 640;
@@ -88,10 +90,33 @@ function totalBytes(photos) {
 
 export async function compressPhotosToWebp(fileList, options = {}) {
   const maxTotalBytes = options.maxTotalBytes || MAX_PAYLOAD_BYTES;
+  const maxSourceFileBytes = options.maxSourceFileBytes || MAX_SOURCE_FILE_BYTES;
+  const maxSourceFiles = options.maxSourceFiles || MAX_SOURCE_FILES;
   const files = Array.from(fileList || []).filter((file) => file && String(file.type || "").startsWith("image/"));
 
   if (files.length === 0) {
     return { ok: true, photos: [], totalBytes: 0, maxTotalBytes };
+  }
+
+  if (files.length > maxSourceFiles) {
+    return {
+      ok: false,
+      photos: [],
+      totalBytes: 0,
+      maxTotalBytes,
+      error: `Puedes adjuntar como máximo ${maxSourceFiles} fotos.`,
+    };
+  }
+
+  const oversized = files.find((file) => Number(file.size) > maxSourceFileBytes);
+  if (oversized) {
+    return {
+      ok: false,
+      photos: [],
+      totalBytes: 0,
+      maxTotalBytes,
+      error: "Una de las fotos supera 12 MB. Elige una imagen más ligera e inténtalo de nuevo.",
+    };
   }
 
   let maxEdge = START_MAX_EDGE;
