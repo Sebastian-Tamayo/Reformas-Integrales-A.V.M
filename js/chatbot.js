@@ -70,6 +70,7 @@ function createState() {
     removeOther: "",
     installOther: "",
     scopeError: "",
+    clientDetails: "",
     dossier: null,
   };
 }
@@ -621,6 +622,7 @@ function renderPhotos(panel, state, rerender) {
   }
 
   renderScope(panel, state, rerender);
+  panel.append(clientDetailsField(state));
 
   const actions = el("div", "chatbot-actions");
   actions.append(
@@ -747,6 +749,24 @@ function scopeOtherField(labelText, value, onInput) {
   return field(labelText, input);
 }
 
+function clientDetailsField(state) {
+  const input = document.createElement("textarea");
+  input.rows = 4;
+  input.maxLength = 800;
+  input.value = state.clientDetails;
+  input.autocomplete = "off";
+  input.spellcheck = true;
+  input.placeholder = "Cajones, acabados o lo que quieras contarnos";
+  input.setAttribute("aria-required", "false");
+  input.addEventListener("input", () => {
+    state.clientDetails = input.value;
+  });
+  const wrap = field("Especifica tus detalles", input);
+  const note = el("span", "chatbot-field__hint", "Opcional.");
+  wrap.append(note);
+  return wrap;
+}
+
 function buildDossier(state) {
   const plan = currentPlan(state);
   const validation = validateGeometry(plan);
@@ -776,6 +796,7 @@ function buildDossier(state) {
     scopeWanted: Boolean(state.scopeWanted),
     removeItems: state.scopeWanted ? collectScopeItems(state.removeItems, state.removeOther) : [],
     installItems: state.scopeWanted ? collectScopeItems(state.installItems, state.installOther) : [],
+    clientDetails: String(state.clientDetails || "").trim(),
     whatsapp: { status: "pending" },
     createdAt: new Date().toISOString(),
   };
@@ -801,6 +822,9 @@ function renderDossier(panel, state, options, rerender) {
       el("li", "", `Quitar: ${dossier.removeItems.join(", ")}`),
       el("li", "", `Poner: ${dossier.installItems.join(", ")}`),
     );
+  }
+  if (dossier.clientDetails) {
+    list.append(el("li", "", `Especifica tus detalles: ${dossier.clientDetails}`));
   }
   panel.append(list);
 

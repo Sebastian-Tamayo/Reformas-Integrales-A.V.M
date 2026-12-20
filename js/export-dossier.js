@@ -65,6 +65,7 @@ export function buildDossierText(dossier, extras = {}) {
     : photos.length;
   const removeItems = listText(dossier.removeItems);
   const installItems = listText(dossier.installItems);
+  const clientDetails = String(dossier.clientDetails || "").trim();
   const room = dossier.room || "";
 
   const lines = [
@@ -91,6 +92,10 @@ export function buildDossierText(dossier, extras = {}) {
       "--- PROMPT IA (USO EQUIPO A.V.M) ---",
       `Edita la foto real adjunta de ${room} aplicando una reforma realista en España. Conserva la perspectiva original de cámara, las proporciones del cuarto y la posición exacta de paredes, techo, puertas, ventanas y tomas/bajantes. Elimina: ${removeItems}. Instala en su lugar: ${installItems}. Acabados de obra realistas, luz natural coherente y aspecto fotográfico orientativo.`,
     );
+  }
+
+  if (clientDetails) {
+    lines.push(`Especifica tus detalles: ${clientDetails}`);
   }
 
   if (extras.legalDisclaimer) {

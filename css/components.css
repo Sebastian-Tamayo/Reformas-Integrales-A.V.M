@@ -572,8 +572,19 @@ p {
   color: var(--color-ink-muted);
 }
 
+.chatbot-field__hint {
+  font-size: 0.82rem;
+  line-height: 1.4;
+  color: var(--color-ink-muted);
+}
+
+.chatbot-field textarea::placeholder {
+  color: color-mix(in srgb, var(--color-ink) 52%, var(--color-surface));
+}
+
 .chatbot-field input,
 .chatbot-field select,
+.chatbot-field textarea,
 .chatbot-opening select,
 .chatbot-opening input {
   width: 100%;
@@ -583,6 +594,12 @@ p {
   border-radius: var(--radius-sm);
   font: inherit;
   background: #fff;
+}
+
+.chatbot-field textarea {
+  min-height: 6.5rem;
+  resize: vertical;
+  line-height: 1.45;
 }
 
 .chatbot-openings__head,
@@ -610,6 +627,10 @@ p {
 .chatbot-errors {
   margin: 0;
   padding-left: 1.15rem;
+}
+
+.chatbot-metrics li {
+  overflow-wrap: anywhere;
 }
 
 .chatbot-errors {
@@ -747,8 +768,18 @@ p {
 @media (max-width: 360px) {
   .scope-toggle,
   .scope-group,
-  .wa-photo-alert {
+  .wa-photo-alert,
+  .chatbot-field,
+  .chatbot-field textarea {
     min-width: 0;
+    max-width: 100%;
+  }
+
+  .chatbot-field textarea,
+  .chatbot-field__hint,
+  .chatbot-metrics li {
+    font-size: 1rem;
+    overflow-wrap: anywhere;
   }
 
   .scope-toggle__option,
