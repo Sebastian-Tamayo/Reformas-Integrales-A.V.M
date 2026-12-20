@@ -61,10 +61,84 @@ function createState() {
     outlets: [],
     validation: null,
     photos: [],
+    photoCount: 0,
     photoError: "",
     compressing: false,
+    scopeWanted: false,
+    removeItems: [],
+    installItems: [],
+    removeOther: "",
+    installOther: "",
+    scopeError: "",
     dossier: null,
   };
+}
+
+const SCOPE_CATALOG = {
+  bano: {
+    remove: ["Bañera", "Bidé", "Azulejos antiguos", "Mueble lavabo viejo", "Suelo actual"],
+    install: [
+      "Plato de ducha a ras y mampara",
+      "Porcelánico gran formato",
+      "Mueble suspendido madera",
+      "Microcemento",
+      "Grifería negra / empotrada",
+    ],
+  },
+  cocina: {
+    remove: ["Muebles antiguos", "Azulejo pared", "Encimera actual", "Suelo antiguo", "Falso techo"],
+    install: [
+      "Mobiliario blanco / madera",
+      "Encimera piedra clara",
+      "Suelo porcelánico continuo",
+      "Iluminación LED bajo mueble",
+      "Paredes lisas",
+    ],
+  },
+  resto: {
+    remove: [
+      "Gotelé",
+      "Suelo antiguo",
+      "Carpintería / puertas viejas",
+      "Tabique divisorio",
+      "Iluminación antigua",
+    ],
+    install: [
+      "Paredes lisas blanco cálido",
+      "Suelo laminado roble / vinílico",
+      "Puertas lacadas blancas",
+      "Microcemento",
+      "Focos LED empotrados",
+    ],
+  },
+};
+
+function scopeCatalog(state) {
+  if (state.roomId === "bano") return SCOPE_CATALOG.bano;
+  if (state.roomId === "cocina") return SCOPE_CATALOG.cocina;
+  return SCOPE_CATALOG.resto;
+}
+
+function collectScopeItems(selected, other) {
+  const items = Array.isArray(selected) ? selected.filter((item) => String(item).trim()) : [];
+  const extra = String(other || "").trim();
+  if (extra) items.push(extra);
+  return items;
+}
+
+function clearScope(state) {
+  state.scopeWanted = false;
+  state.removeItems = [];
+  state.installItems = [];
+  state.removeOther = "";
+  state.installOther = "";
+  state.scopeError = "";
+}
+
+function toggleScopeItem(list, label) {
+  const index = list.indexOf(label);
+  if (index >= 0) list.splice(index, 1);
+  else list.push(label);
 }
 
 function roomLabel(state) {
@@ -212,6 +286,10 @@ function renderRoom(panel, state, rerender) {
   const grid = el("div", "chatbot-choice-grid");
   ROOM_OPTIONS.forEach((option) => {
     const choice = button(option.label, "chatbot-choice", () => {
+      if (state.roomId !== option.id) {
+        state.removeItems = [];
+        state.installItems = [];
+      }
       state.roomId = option.id;
       rerender();
     });
@@ -497,12 +575,17 @@ function renderPhotos(panel, state, rerender) {
       revokePhotos(state.photos);
       if (!result.ok) {
         state.photos = [];
+        state.photoCount = 0;
         state.photoError = result.error;
       } else {
         state.photos = result.photos.map((photo) => ({
           ...photo,
           url: URL.createObjectURL(photo.blob),
         }));
+        state.photoCount = state.photos.length;
+        if (state.scopeWanted && state.photoCount > 0 && state.scopeError.includes("foto")) {
+          state.scopeError = "";
+        }
       }
     } catch (error) {
       state.photoError = error.message || "No se pudieron comprimir las fotos.";
@@ -537,6 +620,8 @@ function renderPhotos(panel, state, rerender) {
     panel.append(gallery);
   }
 
+  renderScope(panel, state, rerender);
+
   const actions = el("div", "chatbot-actions");
   actions.append(
     button("Atrás", "btn btn--ghost", () => {
@@ -548,6 +633,24 @@ function renderPhotos(panel, state, rerender) {
     if (state.compressing || state.photoError) return;
     const total = state.photos.reduce((sum, photo) => sum + photo.bytes, 0);
     if (total >= MAX_PAYLOAD_BYTES) return;
+    state.photoCount = state.photos.length;
+    if (state.scopeWanted) {
+      if (state.photoCount < 1) {
+        state.scopeError = "Para la vista orientativa hace falta al menos 1 foto.";
+        rerender();
+        return;
+      }
+      const removeItems = collectScopeItems(state.removeItems, state.removeOther);
+      const installItems = collectScopeItems(state.installItems, state.installOther);
+      if (removeItems.length === 0 || installItems.length === 0) {
+        state.scopeError = "Indica al menos un elemento a quitar y uno a poner.";
+        rerender();
+        return;
+      }
+    } else {
+      clearScope(state);
+    }
+    state.scopeError = "";
     state.dossier = buildDossier(state);
     state.step = "dossier";
     rerender();
@@ -555,6 +658,85 @@ function renderPhotos(panel, state, rerender) {
   next.disabled = state.compressing || Boolean(state.photoError);
   actions.append(next);
   panel.append(actions);
+}
+
+function renderScope(panel, state, rerender) {
+  const wrap = el("div", "scope-toggle");
+  wrap.append(
+    el(
+      "p",
+      "scope-toggle__question",
+      "¿Quieres recibir por WhatsApp una imagen orientativa de cómo quedaría la reforma sobre tu foto?",
+    ),
+  );
+  const choices = el("div", "scope-toggle__choices");
+  const noBtn = button("No, solo plano 2D y medidas", "scope-toggle__option", () => {
+    clearScope(state);
+    rerender();
+  });
+  const yesBtn = button("Sí, indicar qué quitar y qué poner", "scope-toggle__option", () => {
+    state.scopeWanted = true;
+    state.scopeError =
+      state.photos.length < 1 ? "Para la vista orientativa hace falta al menos 1 foto." : "";
+    rerender();
+  });
+  noBtn.setAttribute("aria-pressed", state.scopeWanted ? "false" : "true");
+  yesBtn.setAttribute("aria-pressed", state.scopeWanted ? "true" : "false");
+  if (!state.scopeWanted) noBtn.classList.add("is-selected");
+  else yesBtn.classList.add("is-selected");
+  choices.append(noBtn, yesBtn);
+  wrap.append(choices);
+  panel.append(wrap);
+
+  if (!state.scopeWanted) return;
+
+  if (state.scopeError) {
+    panel.append(el("p", "chatbot-errors", state.scopeError));
+  }
+
+  const catalog = scopeCatalog(state);
+  panel.append(renderScopeGroup("1. ¿Qué quieres quitar o demoler?", catalog.remove, state.removeItems, rerender));
+  panel.append(
+    scopeOtherField("Otros elementos a quitar", state.removeOther, (value) => {
+      state.removeOther = value;
+    }),
+  );
+  panel.append(
+    renderScopeGroup("2. ¿Qué quieres poner en su lugar?", catalog.install, state.installItems, rerender),
+  );
+  panel.append(
+    scopeOtherField("Otros acabados a instalar", state.installOther, (value) => {
+      state.installOther = value;
+    }),
+  );
+}
+
+function renderScopeGroup(title, labels, selected, rerender) {
+  const group = el("div", "scope-group");
+  group.append(el("h4", "scope-group__title", title));
+  const chips = el("div", "scope-group__chips");
+  labels.forEach((label) => {
+    const chip = button(label, "scope-chip", () => {
+      toggleScopeItem(selected, label);
+      rerender();
+    });
+    const active = selected.includes(label);
+    chip.setAttribute("aria-pressed", active ? "true" : "false");
+    if (active) chip.classList.add("is-active");
+    chips.append(chip);
+  });
+  group.append(chips);
+  return group;
+}
+
+function scopeOtherField(labelText, value, onInput) {
+  const input = document.createElement("input");
+  input.type = "text";
+  input.maxLength = 120;
+  input.value = value;
+  input.autocomplete = "off";
+  input.addEventListener("input", () => onInput(input.value));
+  return field(labelText, input);
 }
 
 function buildDossier(state) {
@@ -582,6 +764,10 @@ function buildDossier(state) {
       height: photo.height,
     })),
     photoBytes: state.photos.reduce((sum, photo) => sum + photo.bytes, 0),
+    photoCount: state.photoCount || state.photos.length,
+    scopeWanted: Boolean(state.scopeWanted),
+    removeItems: state.scopeWanted ? collectScopeItems(state.removeItems, state.removeOther) : [],
+    installItems: state.scopeWanted ? collectScopeItems(state.installItems, state.installOther) : [],
     whatsapp: { status: "pending" },
     createdAt: new Date().toISOString(),
   };
@@ -600,8 +786,14 @@ function renderDossier(panel, state, options, rerender) {
     el("li", "", `Puertas: ${dossier.plan.doors.length}`),
     el("li", "", `Ventanas: ${dossier.plan.windows.length}`),
     el("li", "", `Tomas: ${dossier.plan.outlets.length}`),
-    el("li", "", `Fotos .webp: ${dossier.photos.length} · ${formatBytes(dossier.photoBytes)}`),
+    el("li", "", `Fotos validadas en la web: ${dossier.photoCount || 0} foto(s) del estado actual.`),
   );
+  if (dossier.scopeWanted && dossier.removeItems.length && dossier.installItems.length) {
+    list.append(
+      el("li", "", `Quitar: ${dossier.removeItems.join(", ")}`),
+      el("li", "", `Poner: ${dossier.installItems.join(", ")}`),
+    );
+  }
   panel.append(list);
 
   if (options.legalDisclaimer) {

@@ -7,36 +7,99 @@ const SHAPE_LABELS = {
   l: "En L",
 };
 
+const WALL_LABELS = {
+  south: "Pared sur",
+  east: "Pared este",
+  north: "Pared norte",
+  west: "Pared oeste",
+  innerH: "Rincón horizontal",
+  innerV: "Rincón vertical",
+};
+
 function formatMetric(value, unit) {
   const number = Number(value);
   return Number.isFinite(number) ? `${number.toFixed(2)} ${unit}` : "—";
+}
+
+function formatNumber(value) {
+  const number = Number(value);
+  return Number.isFinite(number) ? number.toFixed(2) : "—";
+}
+
+function wallLabel(wallId) {
+  return WALL_LABELS[wallId] || wallId || "";
+}
+
+function formatCotas(plan) {
+  if (plan.shape === "l") {
+    return `lados ${formatNumber(plan.lengthM)} m × ${formatNumber(plan.widthM)} m, recorte ${formatNumber(plan.cutLengthM)} m × ${formatNumber(plan.cutWidthM)} m`;
+  }
+  return `${formatNumber(plan.lengthM)} x ${formatNumber(plan.widthM)} m`;
+}
+
+function appendOpenings(lines, title, items, withWidth) {
+  const list = Array.isArray(items) ? items : [];
+  if (!list.length) return;
+  lines.push(`${title}:`);
+  list.forEach((item) => {
+    const wall = wallLabel(item.wallId);
+    if (withWidth) {
+      const width = formatMetric(String(item.widthM || "").replace(",", "."), "m");
+      lines.push(`- ${width}${wall ? ` · ${wall}` : ""}`);
+      return;
+    }
+    lines.push(`- ${wall || "sin pared"}`);
+  });
+}
+
+function listText(items) {
+  return (Array.isArray(items) ? items : []).map((item) => String(item).trim()).filter(Boolean).join(", ");
 }
 
 export function buildDossierText(dossier, extras = {}) {
   const plan = dossier.plan || {};
   const metrics = dossier.metrics || {};
   const photos = Array.isArray(dossier.photos) ? dossier.photos : [];
+  const photoCount = Number.isFinite(Number(dossier.photoCount))
+    ? Number(dossier.photoCount)
+    : photos.length;
+  const removeItems = listText(dossier.removeItems);
+  const installItems = listText(dossier.installItems);
+  const room = dossier.room || "";
+
   const lines = [
     "Expediente técnico preliminar — Reformas Integrales A.V.M",
-    `Estancia: ${dossier.room || ""}`,
+    `Estancia: ${room}`,
     `Planta: ${SHAPE_LABELS[plan.shape] || plan.shape || ""}`,
+    `Cotas introducidas: ${formatCotas(plan)}`,
+    `Altura: ${formatMetric(plan.heightM || metrics.heightM, "m")}`,
     `Perímetro: ${formatMetric(metrics.perimeterM, "m")}`,
     `Superficie útil: ${formatMetric(metrics.areaM2, "m²")}`,
-    `Altura: ${formatMetric(metrics.heightM, "m")}`,
-    `Puertas: ${Array.isArray(plan.doors) ? plan.doors.length : 0}`,
-    `Ventanas: ${Array.isArray(plan.windows) ? plan.windows.length : 0}`,
-    `Tomas: ${Array.isArray(plan.outlets) ? plan.outlets.length : 0}`,
-    `Fotos .webp: ${photos.length}`,
-    "Plano 2D: cenital, a escala, generado con las cotas validadas del cliente.",
   ];
+
+  appendOpenings(lines, "Puertas", plan.doors, true);
+  appendOpenings(lines, "Ventanas", plan.windows, true);
+  appendOpenings(lines, "Tomas", plan.outlets, false);
+
+  lines.push(`Fotos validadas en la web: ${photoCount} foto(s) del estado actual.`);
+
+  if (removeItems && installItems) {
+    lines.push(
+      "MODIFICACIONES SOLICITADAS (VISTA ORIENTATIVA):",
+      `- Quitar: ${removeItems}`,
+      `- Poner: ${installItems}`,
+      "--- PROMPT IA (USO EQUIPO A.V.M) ---",
+      `Edita la foto real adjunta de ${room} aplicando una reforma realista en España. Conserva la perspectiva original de cámara, las proporciones del cuarto y la posición exacta de paredes, techo, puertas, ventanas y tomas/bajantes. Elimina: ${removeItems}. Instala en su lugar: ${installItems}. Acabados de obra realistas, luz natural coherente y aspecto fotográfico orientativo.`,
+    );
+  }
 
   if (extras.legalDisclaimer) {
     lines.push(extras.legalDisclaimer);
   }
 
-  if (photos.length) {
-    lines.push("Las fotos .webp quedan en el dispositivo para adjuntarlas en el chat.");
-  }
+  lines.push(
+    "⚠️ PASO FINAL: Envía este mensaje y adjunta aquí mismo en el chat (icono 📎 o +) la FOTO REAL de tu estancia desde tu galería.",
+  );
 
   return lines.join("\n");
 }
@@ -58,6 +121,19 @@ export function downloadPlanSvg(svgMarkup, filename = "plano-2d-preliminar.svg")
   link.remove();
   URL.revokeObjectURL(url);
   return true;
+}
+
+function photoAlertCopy(dossier) {
+  const wantsAfter = Boolean(
+    dossier &&
+      dossier.scopeWanted &&
+      listText(dossier.removeItems) &&
+      listText(dossier.installItems),
+  );
+  if (wantsAfter) {
+    return "Tus medidas y los cambios que quieres hacer ya van escritos en el mensaje. Como WhatsApp no permite auto-adjuntar archivos desde una web, al abrirse el chat envía el mensaje y pulsa 📎 (o +) para adjuntar la imagen real de tu estancia desde tu galería.";
+  }
+  return "Tus medidas ya van escritas en el mensaje. Como WhatsApp no permite auto-adjuntar archivos desde una web, al abrirse el chat envía el mensaje y pulsa 📎 (o +) para enviar la imagen real del estado actual junto con tus medidas.";
 }
 
 export function mountDossierExport(container, options = {}) {
@@ -82,30 +158,33 @@ export function mountDossierExport(container, options = {}) {
     return;
   }
 
+  const alert = document.createElement("aside");
+  alert.className = "wa-photo-alert";
+  const title = document.createElement("p");
+  title.className = "wa-photo-alert__title";
+  title.textContent = "Importante al abrir WhatsApp: adjunta tu foto real";
+  const body = document.createElement("p");
+  body.className = "wa-photo-alert__text";
+  body.textContent = photoAlertCopy(options.dossier);
+  alert.append(title, body);
+  container.append(alert);
+
   const send = document.createElement("a");
   send.className = "btn btn--accent";
   send.href = href;
   send.target = "_blank";
   send.rel = "noopener noreferrer";
-  send.textContent = "Enviar expediente por WhatsApp";
+  send.textContent = "Enviar datos por WhatsApp (y adjuntar foto real)";
   container.append(send);
 
   if (typeof options.getPlanSvgMarkup === "function") {
     const download = document.createElement("button");
     download.type = "button";
     download.className = "btn btn--ghost";
-    download.textContent = "Descargar plano SVG";
+    download.textContent = "Descargar Plano 2D";
     download.addEventListener("click", () => {
       downloadPlanSvg(options.getPlanSvgMarkup());
     });
     container.append(download);
   }
-
-  const note = document.createElement("p");
-  note.className = "muted";
-  const photos = Array.isArray(options.dossier.photos) ? options.dossier.photos : [];
-  note.textContent = photos.length
-    ? "WhatsApp abre con el resumen del expediente. Descarga el plano SVG y adjunta las fotos .webp en el chat."
-    : "WhatsApp abre con el resumen del expediente. Descarga el plano SVG para adjuntarlo en el chat.";
-  container.append(note);
 }
