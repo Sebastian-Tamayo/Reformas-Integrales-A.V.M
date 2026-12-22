@@ -2,6 +2,7 @@ import { computeMetrics, listWalls, validateGeometry } from "./geometry-validato
 import { MAX_PAYLOAD_BYTES, compressPhotosToWebp, formatBytes } from "./photo-compressor.js";
 import { PLAN_CLEAR, PLAN_UPDATE } from "./plano2d-svg.js";
 import { DOSSIER_WHATSAPP_E164, mountDossierExport } from "./export-dossier.js";
+import { readStorageJson, removeStorageKey, sanitizePlainText, writeStorageJson } from "./security.js";
 
 const STEPS = ["room", "plan", "validate", "photos", "dossier"];
 const STORAGE_KEY = "riavm-expediente-v1";
@@ -216,12 +217,14 @@ function revokePhotos(photos) {
   });
 }
 
-function asString(value, fallback = "") {
-  return typeof value === "string" ? value : fallback;
+function asString(value, fallback = "", maxLen = 800) {
+  return typeof value === "string" ? sanitizePlainText(value, maxLen) : fallback;
 }
 
 function asStringList(value) {
-  return Array.isArray(value) ? value.filter((item) => typeof item === "string") : [];
+  return Array.isArray(value)
+    ? value.filter((item) => typeof item === "string").map((item) => sanitizePlainText(item, 120))
+    : [];
 }
 
 function asOpenings(value, kind) {
@@ -231,7 +234,7 @@ function asOpenings(value, kind) {
     .map((item) => {
       const opening = emptyOpening(kind);
       Object.keys(opening).forEach((key) => {
-        if (typeof item[key] === "string") opening[key] = item[key];
+        if (typeof item[key] === "string") opening[key] = sanitizePlainText(item[key], 12);
       });
       return opening;
     });
@@ -269,7 +272,7 @@ function persistState(state) {
     const payload = {
       step: STEPS.includes(state.step) ? state.step : "room",
       roomId: asString(state.roomId),
-      roomCustom: asString(state.roomCustom),
+      roomCustom: asString(state.roomCustom, "", 40),
       shape: asString(state.shape),
       lengthM: asString(state.lengthM),
       widthM: asString(state.widthM),
@@ -284,37 +287,31 @@ function persistState(state) {
       scopeWanted: Boolean(state.scopeWanted),
       removeItems: asStringList(state.removeItems),
       installItems: asStringList(state.installItems),
-      removeOther: asString(state.removeOther),
-      installOther: asString(state.installOther),
-      clientDetails: asString(state.clientDetails),
+      removeOther: asString(state.removeOther, "", 120),
+      installOther: asString(state.installOther, "", 120),
+      clientDetails: asString(state.clientDetails, "", 800),
       dossier: persistableDossier(state.dossier),
     };
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    writeStorageJson(localStorage, STORAGE_KEY, payload);
   } catch {
     /* quota or private mode: keep the in-memory expediente */
   }
 }
 
 function clearPersistedState() {
-  try {
-    localStorage.removeItem(STORAGE_KEY);
-  } catch {
-    /* ignore */
-  }
+  removeStorageKey(localStorage, STORAGE_KEY);
 }
 
 function restoreState() {
   const state = createState();
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return state;
-    const saved = JSON.parse(raw);
+    const saved = readStorageJson(localStorage, STORAGE_KEY, null);
     if (!saved || typeof saved !== "object") return state;
 
     const roomIds = new Set(ROOM_OPTIONS.map((item) => item.id));
     const shapes = new Set(SHAPE_OPTIONS.map((item) => item.id));
     state.roomId = roomIds.has(saved.roomId) ? saved.roomId : "";
-    state.roomCustom = asString(saved.roomCustom).slice(0, 40);
+    state.roomCustom = asString(saved.roomCustom, "", 40);
     state.shape = shapes.has(saved.shape) ? saved.shape : "";
     state.lengthM = asString(saved.lengthM);
     state.widthM = asString(saved.widthM);
@@ -328,9 +325,9 @@ function restoreState() {
     state.scopeWanted = Boolean(saved.scopeWanted);
     state.removeItems = asStringList(saved.removeItems);
     state.installItems = asStringList(saved.installItems);
-    state.removeOther = asString(saved.removeOther).slice(0, 120);
-    state.installOther = asString(saved.installOther).slice(0, 120);
-    state.clientDetails = asString(saved.clientDetails).slice(0, 800);
+    state.removeOther = asString(saved.removeOther, "", 120);
+    state.installOther = asString(saved.installOther, "", 120);
+    state.clientDetails = asString(saved.clientDetails, "", 800);
     state.photoCount = Number(saved.photoCount) > 0 ? Number(saved.photoCount) : 0;
     state.photos = [];
     state.photosNeedReattach = state.photoCount > 0 || Boolean(saved.photosNeedReattach);
@@ -722,6 +719,7 @@ function renderValidate(panel, state, rerender) {
 
   if (!result.ok) {
     const list = el("ul", "chatbot-errors");
+    list.setAttribute("aria-live", "assertive");
     result.errors.forEach((error) => list.append(el("li", "", error)));
     panel.append(list);
   } else {
@@ -781,14 +779,25 @@ function renderPhotos(panel, state, rerender) {
     }
   });
   panel.append(field("Fotos de la estancia", input));
+  panel.append(
+    el(
+      "p",
+      "muted",
+      "Las fotos se quedan en este navegador. No se suben a ningún servidor de esta web.",
+    ),
+  );
 
   if (state.compressing) {
     panel.append(el("p", "muted", "Comprimiendo fotos a .webp…"));
   }
   if (state.photosNeedReattach && state.photos.length === 0) {
-    panel.append(el("p", "chatbot-errors", PHOTO_RESTORE_MSG));
+    const restoreNote = el("p", "chatbot-errors", PHOTO_RESTORE_MSG);
+    restoreNote.setAttribute("aria-live", "assertive");
+    panel.append(restoreNote);
   } else if (state.photoError) {
-    panel.append(el("p", "chatbot-errors", state.photoError));
+    const photoError = el("p", "chatbot-errors", state.photoError);
+    photoError.setAttribute("aria-live", "assertive");
+    panel.append(photoError);
   }
 
   if (state.photos.length > 0) {
@@ -889,7 +898,9 @@ function renderScope(panel, state, rerender) {
   if (!state.scopeWanted) return;
 
   if (state.scopeError) {
-    panel.append(el("p", "chatbot-errors", state.scopeError));
+    const scopeError = el("p", "chatbot-errors", state.scopeError);
+    scopeError.setAttribute("aria-live", "assertive");
+    panel.append(scopeError);
   }
 
   const catalog = scopeCatalog(state);
@@ -984,7 +995,7 @@ function buildDossier(state) {
     scopeWanted: Boolean(state.scopeWanted),
     removeItems: state.scopeWanted ? collectScopeItems(state.removeItems, state.removeOther) : [],
     installItems: state.scopeWanted ? collectScopeItems(state.installItems, state.installOther) : [],
-    clientDetails: String(state.clientDetails || "").trim(),
+    clientDetails: sanitizePlainText(state.clientDetails, 800).trim(),
     whatsapp: { status: "pending" },
     createdAt: new Date().toISOString(),
   };
@@ -1051,9 +1062,12 @@ export function mountChatbot(options = {}) {
 
     const progress = el("p", "chatbot-progress");
     progress.dataset.chatbotProgress = "";
+    progress.setAttribute("aria-live", "polite");
     const log = el("div", "chatbot-log");
     log.dataset.chatbotLog = "";
+    log.setAttribute("aria-live", "polite");
     const panel = el("div", "chatbot-panel");
+    panel.setAttribute("aria-live", "polite");
 
     root.append(progress, log, panel);
     renderProgress(root, state);
@@ -1081,6 +1095,12 @@ export function mountChatbot(options = {}) {
   });
 
   rerender();
+
+  if (state.roomId || state.step !== "room") {
+    const restored = el("p", "muted", "Se restauró el expediente guardado en este navegador.");
+    restored.setAttribute("aria-live", "polite");
+    root.prepend(restored);
+  }
 }
 
-export { STEPS };
+export { STEPS, restoreState };

@@ -130,14 +130,14 @@ p {
 }
 
 .btn.btn--nav-cta {
-  min-height: 2.15rem;
+  min-height: 2.75rem;
   padding: 0.32rem 0.85rem;
   font-size: 0.82rem;
 }
 
 @media (max-width: 47.99rem) {
   .btn.btn--nav-cta {
-    min-height: 2rem;
+    min-height: 2.75rem;
     padding: 0.28rem 0.7rem;
     font-size: 0.75rem;
   }
@@ -824,6 +824,68 @@ p {
   color: inherit;
   text-decoration: underline;
   text-underline-offset: 0.15em;
+}
+
+.footer-privacy {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  cursor: pointer;
+}
+
+.privacy-dialog {
+  width: min(36rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  padding: var(--space-5);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+
+.privacy-dialog[open] {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  margin: 0;
+}
+
+.privacy-dialog::backdrop {
+  background: rgb(15 23 42 / 0.55);
+}
+
+.dossier-consent {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  margin: 0.75rem 0;
+}
+
+.privacy-inline {
+  display: inline;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  cursor: pointer;
+}
+
+.hp-field {
+  position: absolute;
+  left: -9999px;
+  width: 0;
+  height: 0;
+  opacity: 0;
 }
 
 .chatbot a.btn {

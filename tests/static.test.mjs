@@ -1,0 +1,91 @@
+import assert from "node:assert/strict";
+import { readdir, readFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { test } from "node:test";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+
+async function read(rel) {
+  return readFile(join(root, rel), "utf8");
+}
+
+test("no hay innerHTML, eval ni secretos en el frontend", async () => {
+  const files = (await readdir(join(root, "js"))).filter((name) => name.endsWith(".js"));
+  for (const name of files) {
+    const source = await read(`js/${name}`);
+    assert.equal(source.includes("innerHTML"), false, `${name} usa innerHTML`);
+    assert.equal(source.includes("insertAdjacentHTML"), false, `${name} usa insertAdjacentHTML`);
+    assert.equal(source.includes("document.write"), false, `${name} usa document.write`);
+    assert.equal(/\beval\s*\(/.test(source), false, `${name} usa eval`);
+    assert.equal(/service_role|SUPABASE_|anonKey|api[_-]?key/i.test(source), false, `${name} parece tener un secreto`);
+  }
+});
+
+test("vercel.json publica cabeceras de seguridad", async () => {
+  const vercel = JSON.parse(await read("vercel.json"));
+  const headers = Object.fromEntries(
+    vercel.headers[0].headers.map((item) => [item.key, item.value]),
+  );
+  assert.equal(headers["X-Content-Type-Options"], "nosniff");
+  assert.equal(headers["Referrer-Policy"], "strict-origin-when-cross-origin");
+  assert.equal(headers["X-Frame-Options"], "SAMEORIGIN");
+  assert.match(headers["Permissions-Policy"], /microphone=\(\)/);
+  assert.match(headers["Content-Security-Policy"], /default-src 'self'/);
+  assert.match(headers["Content-Security-Policy"], /frame-ancestors 'self'/);
+  assert.match(headers["Content-Security-Policy"], /object-src 'none'/);
+  assert.match(headers["Content-Security-Policy"], /https:\/\/www\.instagram\.com/);
+});
+
+test("contacto público, dossier y config no inventan datos", async () => {
+  const html = await read("index.html");
+  const config = JSON.parse(await read("data/site-config.json"));
+  const dossier = await read("js/export-dossier.js");
+
+  assert.equal(config.brand.phoneDisplay, "689 67 54 67");
+  assert.equal(config.brand.whatsappE164, "+34689675467");
+  assert.equal(config.brand.email, "albeirovillamizarmarquez@gmail.com");
+  assert.equal(JSON.stringify(config).includes("[PENDIENTE"), false);
+  assert.match(html, /wa\.me\/34689675467/);
+  assert.match(html, /tel:\+34689675467/);
+  assert.match(dossier, /34653625848/);
+  assert.equal(dossier.includes("34689675467"), false);
+  assert.match(html, /data-open-privacy/);
+  assert.match(html, /id="privacy-dialog"/);
+  assert.match(html, /lang="es"/);
+  assert.match(html, /href="#contenido"/);
+  assert.match(html, /data-brand-owner>Albeiro/);
+  assert.match(html, /data-phone><a href="tel:\+34689675467">689 67 54 67/);
+  assert.match(html, /og:locale" content="es_ES"/);
+  assert.match(html, /og:site_name" content="Reformas Integrales A.V.M"/);
+  assert.match(html, /facebook.com\/profile.php\?id=61565026135822/);
+  assert.match(html, /data-nav-toggle/);
+  assert.equal(html.includes("Créalo"), false);
+  assert.equal(html.includes("Alexander Olaya"), false);
+  assert.equal(html.includes("652 391 831"), false);
+});
+
+test("el asistente anuncia pasos y el envío exige consentimiento", async () => {
+  const chatbot = await read("js/chatbot.js");
+  const dossier = await read("js/export-dossier.js");
+  assert.match(chatbot, /aria-live/);
+  assert.match(chatbot, /assertive/);
+  assert.match(dossier, /consentimiento_expediente/);
+  assert.match(dossier, /website_url/);
+  assert.match(dossier, /dossierSendDecision/);
+});
+
+test("los enlaces https de index.html con pestaña nueva llevan noopener", async () => {
+  const html = await read("index.html");
+  const anchors = [...html.matchAll(/<a\b[^>]*>/g)].map((match) => match[0]);
+  for (const tag of anchors) {
+    if (!/target="_blank"/.test(tag)) continue;
+    assert.match(tag, /rel="[^"]*noopener/);
+    assert.match(tag, /rel="[^"]*noreferrer/);
+  }
+});
+
+test("no hay package.json ni carpeta api", async () => {
+  await assert.rejects(() => read("package.json"));
+  await assert.rejects(() => readdir(join(root, "api")));
+});

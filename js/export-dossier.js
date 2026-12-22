@@ -1,3 +1,12 @@
+import {
+  DOSSIER_SEND_KEY,
+  dossierSendDecision,
+  readStorageJson,
+  safeWhatsAppHref,
+  sanitizePlainText,
+  writeStorageJson,
+} from "./security.js";
+
 export const DOSSIER_WHATSAPP_E164 = "+34653625848";
 export const DOSSIER_WHATSAPP_DIGITS = "34653625848";
 
@@ -65,8 +74,8 @@ export function buildDossierText(dossier, extras = {}) {
     : photos.length;
   const removeItems = listText(dossier.removeItems);
   const installItems = listText(dossier.installItems);
-  const clientDetails = String(dossier.clientDetails || "").trim();
-  const room = dossier.room || "";
+  const clientDetails = sanitizePlainText(dossier.clientDetails, 800).trim();
+  const room = sanitizePlainText(dossier.room, 40);
 
   const lines = [
     "Expediente técnico preliminar — Reformas Integrales A.V.M",
@@ -111,7 +120,7 @@ export function buildDossierText(dossier, extras = {}) {
 
 export function buildWhatsappHref(dossier, extras = {}) {
   if (!dossier) return "";
-  return `https://wa.me/${DOSSIER_WHATSAPP_DIGITS}?text=${encodeURIComponent(buildDossierText(dossier, extras))}`;
+  return safeWhatsAppHref(DOSSIER_WHATSAPP_DIGITS, buildDossierText(dossier, extras));
 }
 
 export function downloadPlanSvg(svgMarkup, filename = "plano-2d-preliminar.svg") {
@@ -141,12 +150,15 @@ function photoAlertCopy(dossier) {
   return "Tus medidas ya van escritas en el mensaje. Como WhatsApp no permite auto-adjuntar archivos desde una web, al abrirse el chat envía el mensaje y pulsa 📎 (o +) para enviar la imagen real del estado actual junto con tus medidas.";
 }
 
+function dossierFingerprint(dossier, extras = {}) {
+  return buildDossierText(dossier, extras);
+}
+
 export function mountDossierExport(container, options = {}) {
   if (!container || !options.dossier) return;
 
-  const href = buildWhatsappHref(options.dossier, {
-    legalDisclaimer: options.legalDisclaimer || "",
-  });
+  const extras = { legalDisclaimer: options.legalDisclaimer || "" };
+  const href = buildWhatsappHref(options.dossier, extras);
 
   if (!href) {
     const send = document.createElement("button");
@@ -174,13 +186,69 @@ export function mountDossierExport(container, options = {}) {
   alert.append(title, body);
   container.append(alert);
 
-  const send = document.createElement("a");
+  const consentWrap = document.createElement("label");
+  consentWrap.className = "dossier-consent";
+  const consent = document.createElement("input");
+  consent.type = "checkbox";
+  consent.name = "consentimiento_expediente";
+  consent.required = true;
+  const consentText = document.createElement("span");
+  consentText.textContent =
+    "Acepto enviar las medidas y detalles de este expediente a Reformas Integrales A.V.M por WhatsApp únicamente para estudiar la reforma.";
+  consentWrap.append(consent, consentText);
+  container.append(consentWrap);
+
+  const privacy = document.createElement("button");
+  privacy.type = "button";
+  privacy.className = "privacy-inline";
+  privacy.dataset.openPrivacy = "";
+  privacy.textContent = "Privacidad y protección de datos";
+  container.append(privacy);
+
+  const honeypot = document.createElement("input");
+  honeypot.type = "text";
+  honeypot.name = "website_url";
+  honeypot.id = "riavm-hp-field";
+  honeypot.tabIndex = -1;
+  honeypot.autocomplete = "off";
+  honeypot.setAttribute("aria-hidden", "true");
+  honeypot.className = "hp-field";
+  container.append(honeypot);
+
+  const status = document.createElement("p");
+  status.className = "muted";
+  status.dataset.sendStatus = "";
+  status.setAttribute("aria-live", "polite");
+
+  const send = document.createElement("button");
+  send.type = "button";
   send.className = "btn btn--accent";
-  send.href = href;
-  send.target = "_blank";
-  send.rel = "noopener noreferrer";
   send.textContent = "Enviar datos por WhatsApp (y adjuntar foto real)";
-  container.append(send);
+  send.addEventListener("click", () => {
+    const decision = dossierSendDecision({
+      consent: consent.checked,
+      honeypot: honeypot.value,
+      fingerprint: dossierFingerprint(options.dossier, extras),
+      lastSend: readStorageJson(sessionStorage, DOSSIER_SEND_KEY, null),
+    });
+    if (!decision.ok) {
+      if (decision.reason === "consent") {
+        status.textContent = "Marca la casilla de consentimiento para enviar el expediente por WhatsApp.";
+      } else if (decision.reason === "debounce") {
+        status.textContent = "Este expediente ya se abrió en WhatsApp hace un momento.";
+      } else {
+        status.textContent = "No se pudo abrir WhatsApp.";
+      }
+      return;
+    }
+    writeStorageJson(sessionStorage, DOSSIER_SEND_KEY, {
+      fingerprint: dossierFingerprint(options.dossier, extras),
+      at: Date.now(),
+    });
+    window.open(href, "_blank", "noopener,noreferrer");
+    status.textContent = "Se abrió WhatsApp. Adjunta la foto real de la estancia en el chat.";
+  });
+  container.append(send, status);
 
   if (typeof options.getPlanSvgMarkup === "function") {
     const download = document.createElement("button");

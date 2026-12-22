@@ -4,11 +4,18 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-src https://www.instagram.com https://instagram.com; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests"
+    />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta
       name="description"
       content="Reformas Integrales A.V.M. Reformas de viviendas y locales, con plano 2D preliminar sujeto a medición láser en obra."
     />
     <title>Reformas Integrales A.V.M</title>
     <link rel="canonical" href="https://reformas-integrales-avm.vercel.app/" />
+    <meta property="og:locale" content="es_ES" />
+    <meta property="og:site_name" content="Reformas Integrales A.V.M" />
     <meta property="og:title" content="Reformas Integrales A.V.M" />
     <meta
       property="og:description"
@@ -17,6 +24,8 @@
     <meta property="og:url" content="https://reformas-integrales-avm.vercel.app/" />
     <meta property="og:type" content="website" />
     <meta property="og:image" content="https://reformas-integrales-avm.vercel.app/assets/portada.webp" />
+    <meta property="og:image:alt" content="Salón reformado con chimenea, sofás y grandes ventanales" />
+    <meta name="twitter:card" content="summary_large_image" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -28,6 +37,7 @@
         "areaServed": "Asturias",
         "sameAs": [
           "https://www.instagram.com/reformas_integrales_a.v.m/",
+          "https://www.facebook.com/profile.php?id=61565026135822",
           "https://www.tiktok.com/@a.v.m403"
         ]
       }
@@ -57,11 +67,22 @@
           />
           <span class="visually-hidden" data-brand-name>Reformas Integrales A.V.M</span>
         </a>
-        <nav class="site-nav" aria-label="Secciones">
+        <button
+          class="nav-toggle"
+          type="button"
+          aria-expanded="false"
+          aria-controls="nav-principal"
+          aria-label="Abrir menú"
+          data-nav-toggle
+        >
+          Menú
+        </button>
+        <nav class="site-nav" id="nav-principal" data-nav aria-label="Secciones">
           <a href="#espacios">Estancias</a>
           <a href="#proceso">Cómo trabajamos</a>
           <a href="#antes-despues" id="nav-antes-despues">Antes / Después</a>
           <a href="#reels">Obras en vídeo</a>
+          <a href="#faq">Preguntas</a>
         </nav>
         <a class="btn btn--accent btn--nav-cta" href="#planificador-2d">Crear Plano 2D</a>
       </div>
@@ -86,7 +107,7 @@
             </p>
             <div class="hero__actions">
               <a class="btn btn--accent" href="#planificador-2d">Diseñar mi plano 2D gratis</a>
-              <a class="btn btn--ghost" href="https://wa.me/34689675467">WhatsApp directo</a>
+              <a class="btn btn--ghost" href="https://wa.me/34689675467" rel="noopener noreferrer">WhatsApp directo</a>
             </div>
             <ul class="hero-chips">
               <li class="hero-chip"><span data-brand-region>Asturias</span></li>
@@ -281,9 +302,21 @@
               Pulsa reproducir para cargar el vídeo de Instagram. El reproductor no se carga hasta ese clic.
             </p>
             <ul class="social-list">
-              <li><span class="social-pill" data-instagram></span></li>
-              <li><span class="social-pill" data-facebook></span></li>
-              <li><span class="social-pill" data-tiktok></span></li>
+              <li>
+                <span class="social-pill" data-instagram>
+                  <a href="https://www.instagram.com/reformas_integrales_a.v.m/" target="_blank" rel="noopener noreferrer">@reformas_integrales_a.v.m</a>
+                </span>
+              </li>
+              <li>
+                <span class="social-pill" data-facebook>
+                  <a href="https://www.facebook.com/profile.php?id=61565026135822" target="_blank" rel="noopener noreferrer">Facebook</a>
+                </span>
+              </li>
+              <li>
+                <span class="social-pill" data-tiktok>
+                  <a href="https://www.tiktok.com/@a.v.m403" target="_blank" rel="noopener noreferrer">@a.v.m403</a>
+                </span>
+              </li>
             </ul>
           </header>
           <div class="reels-grid" id="reels-embeds" data-reels-embeds data-reels>
@@ -374,18 +407,21 @@
             Aviso No-SIF: este sitio no es un sistema informático de facturación. No emite
             facturas, no registra cobros y no sustituye la medición láser oficial en obra.
           </p>
+          <p>
+            <button type="button" class="footer-privacy" data-open-privacy>Privacidad y protección de datos</button>
+          </p>
         </div>
         <div>
           <h2>Contacto</h2>
           <ul class="contact-list">
-            <li>Titular: <span data-brand-owner></span></li>
-            <li>Zona: <span data-brand-region></span></li>
-            <li>Teléfono: <span data-phone></span></li>
-            <li>WhatsApp: <span data-whatsapp></span></li>
-            <li>Email: <span data-email></span></li>
-            <li>Instagram: <span data-instagram></span></li>
-            <li>Facebook: <span data-facebook></span></li>
-            <li>TikTok: <span data-tiktok></span></li>
+            <li>Titular: <span data-brand-owner>Albeiro</span></li>
+            <li>Zona: <span data-brand-region>Asturias</span></li>
+            <li>Teléfono: <span data-phone><a href="tel:+34689675467">689 67 54 67</a></span></li>
+            <li>WhatsApp: <span data-whatsapp><a href="https://wa.me/34689675467" target="_blank" rel="noopener noreferrer">689 67 54 67</a></span></li>
+            <li>Email: <span data-email><a href="mailto:albeirovillamizarmarquez@gmail.com">albeirovillamizarmarquez@gmail.com</a></span></li>
+            <li>Instagram: <span data-instagram><a href="https://www.instagram.com/reformas_integrales_a.v.m/" target="_blank" rel="noopener noreferrer">@reformas_integrales_a.v.m</a></span></li>
+            <li>Facebook: <span data-facebook><a href="https://www.facebook.com/profile.php?id=61565026135822" target="_blank" rel="noopener noreferrer">Facebook</a></span></li>
+            <li>TikTok: <span data-tiktok><a href="https://www.tiktok.com/@a.v.m403" target="_blank" rel="noopener noreferrer">@a.v.m403</a></span></li>
           </ul>
         </div>
       </div>
@@ -393,8 +429,17 @@
 
     <div class="mobile-cta-bar">
       <a class="btn btn--accent" href="#planificador-2d">Plano 2D Gratis</a>
-      <a class="btn btn--ghost" href="https://wa.me/34689675467">WhatsApp</a>
+      <a class="btn btn--ghost" href="https://wa.me/34689675467" rel="noopener noreferrer">WhatsApp</a>
     </div>
+
+    <dialog id="privacy-dialog" class="privacy-dialog" aria-labelledby="privacy-dialog-title">
+      <h2 id="privacy-dialog-title" tabindex="-1">Privacidad y protección de datos</h2>
+      <p>Responsable: Albeiro (Reformas Integrales A.V.M). Contacto: albeirovillamizarmarquez@gmail.com / 689 67 54 67.</p>
+      <p>Las fotos y el expediente se preparan en este navegador. Las cotas y los detalles pueden guardarse en el almacenamiento local de este dispositivo. Las fotos no se suben a ningún servidor de esta web.</p>
+      <p>Si envías el expediente, WhatsApp recibe las medidas y los detalles para responder a tu solicitud. Instagram solo se carga si pulsas reproducir. El email y los teléfonos publicados sirven para el mismo contacto. No hay cobro en la web y no se ceden datos a terceros con fines comerciales.</p>
+      <p>Puedes pedir el acceso o el borrado escribiendo al correo o al WhatsApp publicados. También puedes borrar el expediente con «Empezar de nuevo» o limpiando los datos del navegador.</p>
+      <button class="btn btn--accent" type="button" data-close-privacy>Cerrar</button>
+    </dialog>
 
     <script type="module" src="js/app.js"></script>
   </body>

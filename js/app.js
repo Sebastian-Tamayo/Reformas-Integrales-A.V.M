@@ -2,6 +2,13 @@ import { mountBeforeAfter } from "./before-after.js";
 import { mountInstaEmbeds } from "./insta-embeds.js";
 import { mountChatbot } from "./chatbot.js";
 import { mountPlano2d, serializePlanSvg } from "./plano2d-svg.js";
+import {
+  fetchJsonWithTimeout,
+  safeHttpsUrl,
+  safeMailto,
+  safeTelHref,
+  safeWhatsAppHref,
+} from "./security.js";
 
 const CONFIG_URL = new URL("../data/site-config.json", import.meta.url);
 
@@ -149,35 +156,26 @@ function setPendingOrLink(selector, value, href, label) {
 
 function telHref(phoneDisplay, whatsappE164) {
   if (!isPending(whatsappE164)) {
-    const digits = whatsappE164.replace(/[^\d+]/g, "");
-    if (/^\+[1-9]\d{7,14}$/.test(digits)) return `tel:${digits}`;
+    const href = safeTelHref(whatsappE164);
+    if (href) return href;
   }
   if (isPending(phoneDisplay)) return "";
-  const digits = phoneDisplay.replace(/\D/g, "");
-  return digits ? `tel:${digits}` : "";
+  return safeTelHref(phoneDisplay);
 }
 
 function whatsappHref(whatsappE164) {
   if (isPending(whatsappE164)) return "";
-  const digits = whatsappE164.replace(/\D/g, "");
-  return digits.length >= 8 ? `https://wa.me/${digits}` : "";
+  return safeWhatsAppHref(whatsappE164);
 }
 
 function emailHref(email) {
-  if (isPending(email) || !email.includes("@")) return "";
-  return `mailto:${email.trim()}`;
+  if (isPending(email)) return "";
+  return safeMailto(email);
 }
 
 function socialHref(value, hosts) {
   if (isPending(value)) return "";
-  try {
-    const url = new URL(value.trim());
-    if (url.protocol !== "https:") return "";
-    if (!hosts.has(url.hostname)) return "";
-    return url.toString();
-  } catch {
-    return "";
-  }
+  return safeHttpsUrl(value, hosts);
 }
 
 function socialLabel(value, fallback) {
@@ -470,25 +468,58 @@ function mountReveal() {
   nodes.forEach((node) => observer.observe(node));
 }
 
+function bindNav() {
+  const toggle = document.querySelector("[data-nav-toggle]");
+  const nav = document.querySelector("[data-nav]");
+  if (!toggle || !nav) return;
+
+  const setOpen = (open) => {
+    toggle.setAttribute("aria-expanded", String(open));
+    toggle.setAttribute("aria-label", open ? "Cerrar menú" : "Abrir menú");
+    nav.classList.toggle("is-open", open);
+  };
+
+  toggle.addEventListener("click", () => {
+    setOpen(toggle.getAttribute("aria-expanded") !== "true");
+  });
+  nav.querySelectorAll("a").forEach((link) => {
+    link.addEventListener("click", () => setOpen(false));
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") setOpen(false);
+  });
+}
+
+function bindPrivacyDialog() {
+  const dialog = document.querySelector("#privacy-dialog");
+  if (!dialog) return;
+  document.addEventListener("click", (event) => {
+    const opener = event.target.closest("[data-open-privacy]");
+    if (opener) {
+      event.preventDefault();
+      if (typeof dialog.showModal === "function") dialog.showModal();
+      else dialog.setAttribute("open", "");
+      dialog.scrollTop = 0;
+      dialog.querySelector("#privacy-dialog-title")?.focus();
+      return;
+    }
+    if (event.target.closest("[data-close-privacy]")) dialog.close();
+  });
+  dialog.addEventListener("click", (event) => {
+    if (event.target === dialog) dialog.close();
+  });
+}
+
 async function init() {
   mountSpaces();
   mountReveal();
+  bindNav();
+  bindPrivacyDialog();
   try {
-    const response = await fetch(CONFIG_URL, { cache: "no-store" });
-    if (!response.ok) {
-      throw new Error(`No se pudo leer site-config.json (${response.status})`);
-    }
-    const config = await response.json();
+    const config = await fetchJsonWithTimeout(CONFIG_URL);
     paint(config);
   } catch (error) {
-    showConfigError("No se pudo cargar la configuración del sitio. Los datos de contacto siguen pendientes.");
-    setPendingOrText("[data-brand-region]", "[PENDIENTE_ZONA_ASTURIAS]");
-    setPendingOrText("[data-phone]", "[PENDIENTE_TELEFONO]");
-    setPendingOrText("[data-whatsapp]", "[PENDIENTE_WHATSAPP]");
-    setPendingOrText("[data-email]", "[PENDIENTE_EMAIL]");
-    setPendingOrText("[data-instagram]", "[PENDIENTE_URL_INSTAGRAM]");
-    setPendingOrText("[data-facebook]", "[PENDIENTE_URL_FACEBOOK]");
-    setPendingOrText("[data-tiktok]", "[PENDIENTE_URL_TIKTOK]");
+    showConfigError("No se pudo cargar la configuración del sitio. Se mantienen los datos de contacto publicados.");
     const legalDisclaimer = staticLegalDisclaimer();
     const visor = mountPlano2d({ legalDisclaimer });
     mountChatbot({
