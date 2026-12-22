@@ -145,6 +145,7 @@ p {
 
 .btn:focus-visible,
 .btn--nav-cta:focus-visible,
+.nav-toggle:focus-visible,
 .brand:focus-visible,
 .site-nav a:focus-visible,
 .space-tab:focus-visible,

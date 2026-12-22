@@ -60,6 +60,9 @@ test("contacto público, dossier y config no inventan datos", async () => {
   assert.match(html, /og:site_name" content="Reformas Integrales A.V.M"/);
   assert.match(html, /facebook.com\/profile.php\?id=61565026135822/);
   assert.match(html, /data-nav-toggle/);
+  assert.match(html, /aria-controls="nav-principal"/);
+  assert.match(html, /role="status"/);
+  assert.match(html, /<noscript>/);
   assert.equal(html.includes("Créalo"), false);
   assert.equal(html.includes("Alexander Olaya"), false);
   assert.equal(html.includes("652 391 831"), false);
