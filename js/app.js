@@ -480,13 +480,18 @@ function bindNav() {
   };
 
   toggle.addEventListener("click", () => {
-    setOpen(toggle.getAttribute("aria-expanded") !== "true");
+    const open = toggle.getAttribute("aria-expanded") !== "true";
+    setOpen(open);
+    if (open) nav.querySelector("a")?.focus();
   });
   nav.querySelectorAll("a").forEach((link) => {
     link.addEventListener("click", () => setOpen(false));
   });
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") setOpen(false);
+    if (event.key !== "Escape") return;
+    if (toggle.getAttribute("aria-expanded") !== "true") return;
+    setOpen(false);
+    toggle.focus();
   });
 }
 
@@ -523,7 +528,7 @@ async function init() {
     const legalDisclaimer = staticLegalDisclaimer();
     const visor = mountPlano2d({ legalDisclaimer });
     mountChatbot({
-      whatsappE164: "[PENDIENTE_WHATSAPP]",
+      whatsappE164: "+34689675467",
       legalDisclaimer,
       getPlanSvgMarkup: () => {
         const svg = visor && visor.getSvg();
