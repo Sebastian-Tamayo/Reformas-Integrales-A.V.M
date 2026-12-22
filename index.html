@@ -7,9 +7,11 @@
       name="description"
       content="Reformas Integrales A.V.M. Reformas de viviendas y locales, con plano 2D preliminar sujeto a medición láser en obra."
     />
-    <title>Reformas Integrales A.V.M</title>
+    <title>Reformas Integrales A.V.M — Reformas en Asturias</title>
     <link rel="canonical" href="https://reformas-integrales-avm.vercel.app/" />
-    <meta property="og:title" content="Reformas Integrales A.V.M" />
+    <meta property="og:locale" content="es_ES" />
+    <meta property="og:site_name" content="Reformas Integrales A.V.M" />
+    <meta property="og:title" content="Reformas Integrales A.V.M — Reformas en Asturias" />
     <meta
       property="og:description"
       content="Reformas Integrales A.V.M. Reformas de viviendas y locales, con plano 2D preliminar sujeto a medición láser en obra."
@@ -17,6 +19,17 @@
     <meta property="og:url" content="https://reformas-integrales-avm.vercel.app/" />
     <meta property="og:type" content="website" />
     <meta property="og:image" content="https://reformas-integrales-avm.vercel.app/assets/portada.webp" />
+    <meta property="og:image:alt" content="Salón reformado con chimenea, sofás y grandes ventanales" />
+    <meta property="og:image:width" content="952" />
+    <meta property="og:image:height" content="709" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Reformas Integrales A.V.M — Reformas en Asturias" />
+    <meta
+      name="twitter:description"
+      content="Reformas Integrales A.V.M. Reformas de viviendas y locales, con plano 2D preliminar sujeto a medición láser en obra."
+    />
+    <meta name="twitter:image" content="https://reformas-integrales-avm.vercel.app/assets/portada.webp" />
+    <meta name="twitter:image:alt" content="Salón reformado con chimenea, sofás y grandes ventanales" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -28,20 +41,27 @@
         "areaServed": "Asturias",
         "sameAs": [
           "https://www.instagram.com/reformas_integrales_a.v.m/",
+          "https://www.facebook.com/profile.php?id=61565026135822",
           "https://www.tiktok.com/@a.v.m403"
         ]
       }
     </script>
-    <link
-      rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%231E293B'/%3E%3Crect x='6' y='18' width='20' height='8' fill='%23D97706'/%3E%3C/svg%3E"
-    />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="css/variables.css" />
     <link rel="stylesheet" href="css/layout.css" />
     <link rel="stylesheet" href="css/components.css" />
   </head>
   <body>
     <a class="skip-link" href="#contenido">Saltar al contenido</a>
+    <noscript>
+      <p class="status-banner">
+        El planificador 2D necesita JavaScript. Puedes contactar igual:
+        <a href="tel:+34689675467">689 67 54 67</a>,
+        <a href="https://wa.me/34689675467">WhatsApp</a>
+        o
+        <a href="mailto:albeirovillamizarmarquez@gmail.com">albeirovillamizarmarquez@gmail.com</a>.
+      </p>
+    </noscript>
     <p class="status-banner" data-config-status hidden></p>
 
     <header class="site-header">
@@ -51,13 +71,23 @@
             class="brand__logo"
             src="assets/logo.webp"
             alt="Reformas Integrales A.V.M"
-            width="1526"
-            height="1136"
+            width="124"
+            height="92"
             decoding="async"
           />
           <span class="visually-hidden" data-brand-name>Reformas Integrales A.V.M</span>
         </a>
-        <nav class="site-nav" aria-label="Secciones">
+        <button
+          class="nav-toggle"
+          type="button"
+          aria-expanded="false"
+          aria-controls="nav-principal"
+          aria-label="Abrir menú"
+          data-nav-toggle
+        >
+          Menú
+        </button>
+        <nav class="site-nav" id="nav-principal" data-nav aria-label="Secciones">
           <a href="#espacios">Estancias</a>
           <a href="#proceso">Cómo trabajamos</a>
           <a href="#antes-despues" id="nav-antes-despues">Antes / Después</a>
@@ -100,7 +130,7 @@
           </div>
           <aside class="card" aria-labelledby="servicios-title">
             <h2 id="servicios-title">Servicios</h2>
-            <ul class="service-list">
+            <ul class="service-list" data-services>
               <li>
                 <button type="button" class="service-chip" data-service="Reformas integrales">Reformas integrales</button>
               </li>
@@ -281,9 +311,21 @@
               Pulsa reproducir para cargar el vídeo de Instagram. El reproductor no se carga hasta ese clic.
             </p>
             <ul class="social-list">
-              <li><span class="social-pill" data-instagram></span></li>
-              <li><span class="social-pill" data-facebook></span></li>
-              <li><span class="social-pill" data-tiktok></span></li>
+              <li>
+                <span class="social-pill" data-instagram>
+                  <a href="https://www.instagram.com/reformas_integrales_a.v.m/" target="_blank" rel="noopener noreferrer">@reformas_integrales_a.v.m</a>
+                </span>
+              </li>
+              <li>
+                <span class="social-pill" data-facebook>
+                  <a href="https://www.facebook.com/profile.php?id=61565026135822" target="_blank" rel="noopener noreferrer">Facebook</a>
+                </span>
+              </li>
+              <li>
+                <span class="social-pill" data-tiktok>
+                  <a href="https://www.tiktok.com/@a.v.m403" target="_blank" rel="noopener noreferrer">@a.v.m403</a>
+                </span>
+              </li>
             </ul>
           </header>
           <div class="reels-grid" id="reels-embeds" data-reels-embeds data-reels>
@@ -378,15 +420,18 @@
         <div>
           <h2>Contacto</h2>
           <ul class="contact-list">
-            <li>Titular: <span data-brand-owner></span></li>
-            <li>Zona: <span data-brand-region></span></li>
-            <li>Teléfono: <span data-phone></span></li>
-            <li>WhatsApp: <span data-whatsapp></span></li>
-            <li>Email: <span data-email></span></li>
-            <li>Instagram: <span data-instagram></span></li>
-            <li>Facebook: <span data-facebook></span></li>
-            <li>TikTok: <span data-tiktok></span></li>
+            <li>Titular: <span data-brand-owner>Albeiro</span></li>
+            <li>Zona: <span data-brand-region>Asturias</span></li>
+            <li>Teléfono: <span data-phone><a href="tel:+34689675467">689 67 54 67</a></span></li>
+            <li>WhatsApp: <span data-whatsapp><a href="https://wa.me/34689675467" target="_blank" rel="noopener noreferrer">689 67 54 67</a></span></li>
+            <li>Email: <span data-email><a href="mailto:albeirovillamizarmarquez@gmail.com">albeirovillamizarmarquez@gmail.com</a></span></li>
+            <li>Instagram: <span data-instagram><a href="https://www.instagram.com/reformas_integrales_a.v.m/" target="_blank" rel="noopener noreferrer">@reformas_integrales_a.v.m</a></span></li>
+            <li>Facebook: <span data-facebook><a href="https://www.facebook.com/profile.php?id=61565026135822" target="_blank" rel="noopener noreferrer">Facebook</a></span></li>
+            <li>TikTok: <span data-tiktok><a href="https://www.tiktok.com/@a.v.m403" target="_blank" rel="noopener noreferrer">@a.v.m403</a></span></li>
           </ul>
+          <p>
+            <button type="button" class="footer-privacy" data-open-privacy>Privacidad y protección de datos</button>
+          </p>
         </div>
       </div>
     </footer>
@@ -395,6 +440,22 @@
       <a class="btn btn--accent" href="#planificador-2d">Plano 2D Gratis</a>
       <a class="btn btn--ghost" href="https://wa.me/34689675467">WhatsApp</a>
     </div>
+
+    <dialog id="privacy-dialog" class="privacy-dialog" aria-labelledby="privacy-dialog-title">
+      <h2 id="privacy-dialog-title">Privacidad y protección de datos</h2>
+      <p>Marca: Reformas Integrales A.V.M. Titular publicado en la web: Albeiro. Zona: Asturias.</p>
+      <p>Responsable legal: [PENDIENTE_RESPONSABLE_LEGAL]. NIF/CIF: [PENDIENTE_NIF]. Domicilio: [PENDIENTE_DOMICILIO].</p>
+      <p>
+        Contacto publicado: albeirovillamizarmarquez@gmail.com / 689 67 54 67.
+      </p>
+      <p>
+        La finalidad es estudiar las medidas, fotografías y detalles de la estancia aportados de forma voluntaria para preparar un expediente técnico preliminar y responder a esta solicitud. En la web no hay cobro ni factura. Las fotos se comprimen en este dispositivo y no se suben a un servidor de Reformas Integrales A.V.M.
+      </p>
+      <p>
+        Puedes pedir el acceso o el borrado escribiendo al correo o al WhatsApp publicados.
+      </p>
+      <button class="btn btn--accent" type="button" data-close-privacy>Cerrar</button>
+    </dialog>
 
     <script type="module" src="js/app.js"></script>
   </body>

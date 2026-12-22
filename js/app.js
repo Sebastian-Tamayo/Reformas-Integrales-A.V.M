@@ -2,6 +2,7 @@ import { mountBeforeAfter } from "./before-after.js";
 import { mountInstaEmbeds } from "./insta-embeds.js";
 import { mountChatbot } from "./chatbot.js";
 import { mountPlano2d, serializePlanSvg } from "./plano2d-svg.js";
+import { setDossierWhatsapp } from "./export-dossier.js";
 
 const CONFIG_URL = new URL("../data/site-config.json", import.meta.url);
 
@@ -231,7 +232,12 @@ function renderServices(services) {
 
   items.forEach((service) => {
     const item = document.createElement("li");
-    item.textContent = service;
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "service-chip";
+    chip.dataset.service = service;
+    chip.textContent = service;
+    item.append(chip);
     list.append(item);
   });
 }
@@ -296,8 +302,10 @@ function paint(config) {
   const visor = mountPlano2d({
     legalDisclaimer,
   });
+  const dossierWhatsapp = isPending(brand.whatsappE164) ? publishedWhatsapp() : brand.whatsappE164;
+  setDossierWhatsapp(dossierWhatsapp);
   mountChatbot({
-    whatsappE164: brand.whatsappE164,
+    whatsappE164: dossierWhatsapp,
     legalDisclaimer,
     getPlanSvgMarkup: () => {
       const svg = visor && visor.getSvg();
@@ -306,8 +314,55 @@ function paint(config) {
   });
 
   if (brand.name) {
-    document.title = brand.name;
+    const region = !isPending(brand.region) ? brand.region.trim() : "Asturias";
+    document.title = `${brand.name} — Reformas en ${region}`;
   }
+}
+
+function publishedWhatsapp() {
+  const link = document.querySelector('a[href*="wa.me/"]');
+  const href = link ? link.getAttribute("href") || "" : "";
+  const match = href.match(/wa\.me\/(\d{8,15})/);
+  return match ? `+${match[1]}` : "";
+}
+
+function bindNav() {
+  const toggle = document.querySelector("[data-nav-toggle]");
+  const nav = document.querySelector("[data-nav]");
+  if (!toggle || !nav) return;
+
+  const setOpen = (open) => {
+    toggle.setAttribute("aria-expanded", String(open));
+    toggle.setAttribute("aria-label", open ? "Cerrar menú" : "Abrir menú");
+    nav.classList.toggle("is-open", open);
+  };
+
+  toggle.addEventListener("click", () => {
+    setOpen(toggle.getAttribute("aria-expanded") !== "true");
+  });
+  nav.querySelectorAll("a").forEach((link) => {
+    link.addEventListener("click", () => setOpen(false));
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") setOpen(false);
+  });
+}
+
+function bindPrivacyDialog() {
+  const dialog = document.querySelector("#privacy-dialog");
+  if (!dialog) return;
+  document.addEventListener("click", (event) => {
+    const opener = event.target.closest("[data-open-privacy]");
+    if (opener) {
+      event.preventDefault();
+      if (typeof dialog.showModal === "function") dialog.showModal();
+      return;
+    }
+    if (event.target.closest("[data-close-privacy]")) dialog.close();
+  });
+  dialog.addEventListener("click", (event) => {
+    if (event.target === dialog) dialog.close();
+  });
 }
 
 function prefersReducedMotion() {
@@ -440,8 +495,13 @@ function mountSpaces() {
 
   document.addEventListener("click", (event) => {
     const trigger = event.target.closest("[data-go-room]");
-    if (!trigger) return;
-    goToPlanner(trigger.dataset.goRoom);
+    if (trigger) {
+      goToPlanner(trigger.dataset.goRoom);
+      return;
+    }
+    const service = event.target.closest("[data-service]");
+    if (!service) return;
+    goToPlanner("");
   });
 
   fillSpacePanel(panel, SPACE_PROFILES.cocina);
@@ -471,6 +531,8 @@ function mountReveal() {
 }
 
 async function init() {
+  bindNav();
+  bindPrivacyDialog();
   mountSpaces();
   mountReveal();
   try {
@@ -481,18 +543,13 @@ async function init() {
     const config = await response.json();
     paint(config);
   } catch (error) {
-    showConfigError("No se pudo cargar la configuración del sitio. Los datos de contacto siguen pendientes.");
-    setPendingOrText("[data-brand-region]", "[PENDIENTE_ZONA_ASTURIAS]");
-    setPendingOrText("[data-phone]", "[PENDIENTE_TELEFONO]");
-    setPendingOrText("[data-whatsapp]", "[PENDIENTE_WHATSAPP]");
-    setPendingOrText("[data-email]", "[PENDIENTE_EMAIL]");
-    setPendingOrText("[data-instagram]", "[PENDIENTE_URL_INSTAGRAM]");
-    setPendingOrText("[data-facebook]", "[PENDIENTE_URL_FACEBOOK]");
-    setPendingOrText("[data-tiktok]", "[PENDIENTE_URL_TIKTOK]");
+    showConfigError("No se pudo cargar la configuración del sitio. Los datos de contacto publicados siguen visibles.");
     const legalDisclaimer = staticLegalDisclaimer();
     const visor = mountPlano2d({ legalDisclaimer });
+    const fallbackWhatsapp = publishedWhatsapp();
+    setDossierWhatsapp(fallbackWhatsapp);
     mountChatbot({
-      whatsappE164: "[PENDIENTE_WHATSAPP]",
+      whatsappE164: fallbackWhatsapp,
       legalDisclaimer,
       getPlanSvgMarkup: () => {
         const svg = visor && visor.getSvg();

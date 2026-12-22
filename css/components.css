@@ -145,8 +145,13 @@ p {
 
 .btn:focus-visible,
 .btn--nav-cta:focus-visible,
+.nav-toggle:focus-visible,
 .brand:focus-visible,
 .site-nav a:focus-visible,
+.footer-privacy:focus-visible,
+.privacy-inline:focus-visible,
+.privacy-dialog button:focus-visible,
+.consent-check input:focus-visible,
 .space-tab:focus-visible,
 .faq-item summary:focus-visible,
 .skip-link:focus-visible,
@@ -842,6 +847,58 @@ p {
 .site-footer h2 {
   font-size: 1.05rem;
   margin-bottom: var(--space-3);
+}
+
+.footer-privacy,
+.privacy-inline {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  cursor: pointer;
+}
+
+.privacy-dialog {
+  width: min(36rem, calc(100% - 2rem));
+  padding: var(--space-5);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+  color: var(--color-ink);
+  background: #fff;
+}
+
+.privacy-dialog::backdrop {
+  background: rgb(15 23 42 / 0.55);
+}
+
+.hp-field {
+  position: absolute;
+  left: -9999px;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  opacity: 0;
+}
+
+.consent-check {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.55rem;
+  align-items: start;
+  margin: 0;
+  color: var(--color-ink);
+  font-size: 0.92rem;
+}
+
+.consent-check input {
+  margin-top: 0.2rem;
+}
+
+noscript .status-banner a {
+  color: inherit;
 }
 
 .legal-note {

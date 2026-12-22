@@ -8,9 +8,12 @@
         { "key": "X-Frame-Options", "value": "SAMEORIGIN" },
         {
           "key": "Permissions-Policy",
-          "value": "camera=(self), microphone=(), geolocation=(), payment=(), usb=()"
+          "value": "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
         },
-        { "key": "Content-Security-Policy", "value": "frame-ancestors 'self'" }
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' 'sha256-1uRFZZEk7APJYvyFU8Wa6mafaAokvS18Sf1Cz+97tMs='; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; frame-src https://www.instagram.com; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+        }
       ]
     }
   ]
