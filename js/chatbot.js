@@ -1,7 +1,7 @@
 import { computeMetrics, listWalls, validateGeometry } from "./geometry-validator.js";
 import { MAX_PAYLOAD_BYTES, compressPhotosToWebp, formatBytes } from "./photo-compressor.js";
 import { PLAN_CLEAR, PLAN_UPDATE } from "./plano2d-svg.js";
-import { DOSSIER_WHATSAPP_E164, mountDossierExport } from "./export-dossier.js";
+import { getDossierWhatsappDigits, mountDossierExport, setDossierWhatsapp } from "./export-dossier.js";
 
 const STEPS = ["room", "plan", "validate", "photos", "dossier"];
 const STORAGE_KEY = "riavm-expediente-v1";
@@ -432,10 +432,10 @@ function refreshOpeningWalls(panel, state) {
 function renderLog(root, state, options = {}) {
   const log = root.querySelector("[data-chatbot-log]");
   log.replaceChildren();
-  const canWhatsapp = Boolean(
-    typeof DOSSIER_WHATSAPP_E164 === "string" &&
-      DOSSIER_WHATSAPP_E164.replace(/\D/g, "").length >= 8,
-  );
+  if (typeof options.whatsappE164 === "string") {
+    setDossierWhatsapp(options.whatsappE164);
+  }
+  const canWhatsapp = getDossierWhatsappDigits().length >= 8;
 
   const messages = {
     room: "Vamos a preparar un expediente técnico preliminar. ¿Qué estancia quieres reformar?",
@@ -464,6 +464,7 @@ function renderProgress(root, state) {
     dossier: "Expediente",
   };
   progress.textContent = labels[state.step] || "";
+  progress.setAttribute("aria-live", "polite");
 }
 
 function renderRoom(panel, state, rerender) {
@@ -722,10 +723,13 @@ function renderValidate(panel, state, rerender) {
 
   if (!result.ok) {
     const list = el("ul", "chatbot-errors");
+    list.setAttribute("aria-live", "assertive");
     result.errors.forEach((error) => list.append(el("li", "", error)));
     panel.append(list);
   } else {
-    panel.append(el("p", "chatbot-ok", "Perímetro y huecos validados. Puedes adjuntar fotos de la estancia."));
+    const ok = el("p", "chatbot-ok", "Perímetro y huecos validados. Puedes adjuntar fotos de la estancia.");
+    ok.setAttribute("aria-live", "polite");
+    panel.append(ok);
   }
 
   const actions = el("div", "chatbot-actions");
@@ -783,12 +787,18 @@ function renderPhotos(panel, state, rerender) {
   panel.append(field("Fotos de la estancia", input));
 
   if (state.compressing) {
-    panel.append(el("p", "muted", "Comprimiendo fotos a .webp…"));
+    const compressing = el("p", "muted", "Comprimiendo fotos a .webp…");
+    compressing.setAttribute("aria-live", "polite");
+    panel.append(compressing);
   }
   if (state.photosNeedReattach && state.photos.length === 0) {
-    panel.append(el("p", "chatbot-errors", PHOTO_RESTORE_MSG));
+    const restore = el("p", "chatbot-errors", PHOTO_RESTORE_MSG);
+    restore.setAttribute("aria-live", "assertive");
+    panel.append(restore);
   } else if (state.photoError) {
-    panel.append(el("p", "chatbot-errors", state.photoError));
+    const photoError = el("p", "chatbot-errors", state.photoError);
+    photoError.setAttribute("aria-live", "assertive");
+    panel.append(photoError);
   }
 
   if (state.photos.length > 0) {
@@ -1022,6 +1032,7 @@ function renderDossier(panel, state, options, rerender) {
 
   mountDossierExport(panel, {
     dossier,
+    whatsappE164: options.whatsappE164,
     legalDisclaimer: options.legalDisclaimer || "",
     getPlanSvgMarkup: options.getPlanSvgMarkup,
   });
@@ -1043,6 +1054,10 @@ export function mountChatbot(options = {}) {
 
   const root = host.matches("[data-chatbot-root]") ? host : host.querySelector("[data-chatbot-root]") || host;
   const state = restoreState();
+  if (typeof options.whatsappE164 === "string") {
+    setDossierWhatsapp(options.whatsappE164);
+  }
+  let primed = false;
 
   function rerender() {
     persistState(state);
@@ -1051,8 +1066,10 @@ export function mountChatbot(options = {}) {
 
     const progress = el("p", "chatbot-progress");
     progress.dataset.chatbotProgress = "";
+    progress.tabIndex = -1;
     const log = el("div", "chatbot-log");
     log.dataset.chatbotLog = "";
+    log.setAttribute("aria-live", "polite");
     const panel = el("div", "chatbot-panel");
 
     root.append(progress, log, panel);
@@ -1070,6 +1087,9 @@ export function mountChatbot(options = {}) {
     } else {
       document.dispatchEvent(new CustomEvent(PLAN_CLEAR));
     }
+
+    if (primed) progress.focus();
+    primed = true;
   }
 
   const saveNow = () => persistState(state);

@@ -122,6 +122,13 @@ function buildSlider(pair, index) {
   return article;
 }
 
+function setPortfolioVisible(visible) {
+  const section = document.getElementById("antes-despues");
+  const navLink = document.getElementById("nav-antes-despues");
+  if (section) section.hidden = !visible;
+  if (navLink) navLink.hidden = !visible;
+}
+
 export function mountBeforeAfter(pairs) {
   const root = document.querySelector("[data-before-after], [data-portfolio]");
   if (!root) return;
@@ -131,7 +138,12 @@ export function mountBeforeAfter(pairs) {
     .map((pair, index) => buildSlider(pair, index))
     .filter(Boolean);
 
-  if (sliders.length === 0) return;
+  if (sliders.length === 0) {
+    setPortfolioVisible(false);
+    root.replaceChildren();
+    return;
+  }
 
+  setPortfolioVisible(true);
   root.replaceChildren(...sliders);
 }

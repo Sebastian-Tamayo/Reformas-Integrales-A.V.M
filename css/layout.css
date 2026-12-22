@@ -9,6 +9,12 @@ html {
   scroll-padding-top: 4.5rem;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
 body {
   margin: 0;
   min-height: 100vh;
@@ -83,6 +89,20 @@ img {
   text-decoration: none;
   font-size: 0.78rem;
   white-space: nowrap;
+}
+
+.nav-toggle {
+  display: none;
+  flex: 0 0 auto;
+  min-height: 2.15rem;
+  padding: 0.28rem 0.7rem;
+  border: 1px solid color-mix(in srgb, #fff 40%, transparent);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
 }
 
 .btn--nav-cta {
@@ -348,18 +368,51 @@ img {
 }
 
 @media (max-width: 47.99rem) {
+  .site-header {
+    overflow: visible;
+  }
+
+  .nav-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-left: auto;
+  }
+
   .site-nav {
     display: none;
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: 0;
+    z-index: 12;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    margin: 0;
+    padding: 0.65rem 1.25rem 0.9rem;
+    background: var(--color-primary);
+    box-shadow: var(--shadow-md);
+  }
+
+  .site-nav.is-open {
+    display: flex;
+  }
+
+  .site-nav a {
+    padding: 0.7rem 0;
+    font-size: 0.95rem;
   }
 
   .btn--nav-cta {
-    margin-left: auto;
+    margin-left: 0;
   }
 }
 
 @media print {
   .site-header,
   .skip-link,
+  .nav-toggle,
   .mobile-cta-bar {
     display: none !important;
   }
