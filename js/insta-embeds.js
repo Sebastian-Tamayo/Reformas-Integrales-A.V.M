@@ -69,33 +69,13 @@ function mountEmbed(card) {
   frame.className = "reel-embed";
   frame.src = embedUrl;
   frame.title = title;
-  frame.loading = "lazy";
+  frame.loading = "eager";
   frame.referrerPolicy = "strict-origin-when-cross-origin";
   frame.allow = "encrypted-media; picture-in-picture; fullscreen; autoplay";
   frame.setAttribute("allowfullscreen", "");
 
   card.replaceChildren(frame, instagramLink(permalink));
   card.dataset.embedMounted = "true";
-}
-
-function mountFacade(card) {
-  const title = card.dataset.embedTitle || "Instagram";
-  const permalink = card.dataset.permalink;
-  const heading = document.createElement("p");
-  heading.className = "slot__label";
-  heading.textContent = title;
-
-  const play = document.createElement("button");
-  play.type = "button";
-  play.className = "btn btn--accent";
-  play.textContent = "Reproducir vídeo de Instagram";
-  play.addEventListener("click", () => {
-    mountEmbed(card);
-  });
-
-  const nodes = [heading, play];
-  if (permalink) nodes.push(instagramLink(permalink));
-  card.replaceChildren(...nodes);
 }
 
 function buildEmbedCard(reel, index) {
@@ -108,7 +88,7 @@ function buildEmbedCard(reel, index) {
   card.dataset.embedUrl = parsed.embedUrl;
   card.dataset.permalink = parsed.permalink;
   card.dataset.embedTitle = reelTitle(reel, index, parsed.kind);
-  mountFacade(card);
+  mountEmbed(card);
   return card;
 }
 
