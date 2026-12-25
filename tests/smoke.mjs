@@ -75,7 +75,14 @@ if (!sitemap.body.includes("<loc>https://reformas-integrales-avm.vercel.app/</lo
 
 const assets = ["/assets/portada.webp", "/assets/logo.webp", "/data/site-config.json"];
 if (REQUIRE_RELEASE) {
-  assets.push("/assets/reel-dglnoftnblo.webp", "/assets/post-cbu8fbixmi.webp");
+  assets.push(
+    "/assets/reel-dglnoftnblo.webp",
+    "/assets/post-cbu8fbixmi.webp",
+    "/assets/guia-rapida-uso.jpg",
+    "/guia-uso.html",
+  );
+  if (!home.body.includes("Ver guía de uso")) fail("/: falta el enlace Ver guía de uso");
+  if (home.body.includes("guia-rapida-uso")) fail("/: la guía no debe incrustarse en la home");
 }
 for (const asset of assets) {
   const item = await get(asset);
