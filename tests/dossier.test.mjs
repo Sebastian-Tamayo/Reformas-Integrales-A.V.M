@@ -75,7 +75,7 @@ test("el prompt de IA pide editar la foto real con solo lo escrito por el client
   assert.match(text, /--- PROMPT IA \(USO EQUIPO A\.V\.M\) ---/);
   assert.match(text, /--- FIN PROMPT IA ---/);
   assert.equal(text.includes(prompt), true);
-  assert.equal(DOSSIER_WHATSAPP_DIGITS, "34653625848");
+  assert.equal(DOSSIER_WHATSAPP_DIGITS, "34689675467");
 });
 
 test("el prompt de IA no inventa detalles si el cliente no los escribió", () => {
