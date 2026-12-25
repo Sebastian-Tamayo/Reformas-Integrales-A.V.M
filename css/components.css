@@ -153,6 +153,7 @@ p {
 .skip-link:focus-visible,
 .ba-slider__range:focus-visible,
 .reel-card__link:focus-visible,
+.reel-play:focus-visible,
 .hero-contact a:focus-visible,
 .hero-chips a:focus-visible,
 .service-chip:focus-visible,
@@ -437,13 +438,57 @@ p {
   border-radius: 14px;
 }
 
+.reel-stage {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  aspect-ratio: 9 / 16;
+  border-radius: var(--radius-md);
+  background: #0f172a;
+}
+
+.reel-card[data-media-kind="p"] .reel-stage {
+  aspect-ratio: 1 / 1;
+}
+
+.reel-poster,
+.reel-video,
 .reel-embed {
   display: block;
   width: 100%;
-  min-height: 28rem;
+  height: 100%;
   border: 0;
-  border-radius: var(--radius-md);
-  background: #fff;
+  object-fit: cover;
+  background: #0f172a;
+}
+
+.reel-play {
+  position: absolute;
+  inset: 0;
+  width: 4.4rem;
+  height: 4.4rem;
+  margin: auto;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.94);
+  color: #0f172a;
+  cursor: pointer;
+}
+
+.reel-play::before {
+  content: "";
+  display: block;
+  width: 0;
+  height: 0;
+  margin-left: 1.7rem;
+  border-top: 0.72rem solid transparent;
+  border-bottom: 0.72rem solid transparent;
+  border-left: 1.15rem solid #0f172a;
+}
+
+.reel-play:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 3px;
 }
 
 .reel-card__link {

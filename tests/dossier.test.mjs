@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { parsePublicInstagramUrl } from "../js/insta-embeds.js";
+import { parseInstagramEmbedHtml } from "../api/instagram-media.js";
 import {
   DOSSIER_WHATSAPP_DIGITS,
   buildDossierText,
@@ -45,10 +46,21 @@ test("buildDossierText no interpreta HTML del cliente", () => {
 test("parsePublicInstagramUrl solo acepta permalinks https de Instagram", () => {
   const parsed = parsePublicInstagramUrl("https://www.instagram.com/reel/DglNoFtNblO/");
   assert.equal(parsed.embedUrl, "https://www.instagram.com/reel/DglNoFtNblO/embed");
+  assert.equal(parsed.code, "DglNoFtNblO");
   assert.equal(parsePublicInstagramUrl("http://www.instagram.com/p/C_bu8FbiXMI/"), null);
   assert.equal(parsePublicInstagramUrl("https://evil.example/p/C_bu8FbiXMI/"), null);
   assert.equal(parsePublicInstagramUrl("javascript:alert(1)"), null);
   assert.equal(parsePublicInstagramUrl("https://www.instagram.com/p/C_bu8FbiXMI/")?.permalink, "https://www.instagram.com/p/C_bu8FbiXMI/");
   assert.equal(parsePublicInstagramUrl("https://www.instagram.com/stories/foo/"), null);
   assert.equal(parsePublicInstagramUrl("[PENDIENTE_REEL]"), null);
+});
+
+test("parseInstagramEmbedHtml saca el vídeo y la portada publicados", () => {
+  const html =
+    '<html><script>"contextJSON":"{\\"gql_data\\":{\\"shortcode_media\\":{\\"is_video\\":true,\\"video_url\\":\\"https://scontent-iad3-2.cdninstagram.com/o1/v/t2/video.mp4\\",\\"display_url\\":\\"https://scontent-iad6-1.cdninstagram.com/v/t51/poster.jpg\\"}}}"</script></html>';
+  const media = parseInstagramEmbedHtml(html);
+  assert.equal(media.isVideo, true);
+  assert.match(media.videoUrl, /^https:\/\/scontent-iad3-2\.cdninstagram\.com\//);
+  assert.match(media.posterUrl, /^https:\/\/scontent-iad6-1\.cdninstagram\.com\//);
+  assert.equal(parseInstagramEmbedHtml("<html></html>"), null);
 });

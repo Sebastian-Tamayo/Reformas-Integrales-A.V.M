@@ -88,7 +88,11 @@ test("los enlaces https de index.html con pestaña nueva llevan noopener", async
   }
 });
 
-test("no hay package.json ni carpeta api", async () => {
+test("no hay package.json y la API solo resuelve medios publicados", async () => {
   await assert.rejects(() => read("package.json"));
-  await assert.rejects(() => readdir(join(root, "api")));
+  const apiFiles = await readdir(join(root, "api"));
+  assert.deepEqual(apiFiles, ["instagram-media.js"]);
+  const api = await read("api/instagram-media.js");
+  assert.match(api, /www\.instagram\.com/);
+  assert.equal(api.includes("innerHTML"), false);
 });
