@@ -1,7 +1,7 @@
 const BASE = (process.env.SMOKE_BASE_URL || "https://reformas-integrales-avm.vercel.app").replace(/\/$/, "");
 const REQUIRE_RELEASE = process.env.SMOKE_REQUIRE_RELEASE === "1";
 const PUBLIC_WA = "34689675467";
-const DOSSIER_WA = "34653625848";
+const DOSSIER_WA = "34689675467";
 
 const failures = [];
 
@@ -84,8 +84,8 @@ for (const asset of assets) {
 
 const dossierJs = await get("/js/export-dossier.js");
 if (dossierJs.response.status !== 200) fail("/js/export-dossier.js: status distinto de 200");
-if (!dossierJs.body.includes(DOSSIER_WA)) fail("el dossier no usa 34653625848");
-if (dossierJs.body.includes(PUBLIC_WA)) fail("el dossier mezcla el WhatsApp público");
+if (!dossierJs.body.includes(DOSSIER_WA)) fail("el dossier no usa 34689675467");
+if (dossierJs.body.includes("34653625848")) fail("el dossier sigue usando 34653625848");
 
 const missing = await get("/ruta-inexistente-avm");
 if (missing.response.status !== 404) fail(`404: status ${missing.response.status}`);

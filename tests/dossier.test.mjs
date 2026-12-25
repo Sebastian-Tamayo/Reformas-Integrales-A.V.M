@@ -25,13 +25,13 @@ const dossier = {
   clientDetails: "<img src=x onerror=alert(1)>cajones",
 };
 
-test("el expediente abre WhatsApp al número del dossier, no al público", () => {
-  assert.equal(DOSSIER_WHATSAPP_DIGITS, "34653625848");
+test("el expediente abre WhatsApp al número de Albeiro", () => {
+  assert.equal(DOSSIER_WHATSAPP_DIGITS, "34689675467");
   const href = buildWhatsappHref(dossier, {
     legalDisclaimer: "Plano 2D preliminar orientativo generado con datos del cliente — Sujeto a medición láser oficial en obra por Reformas Integrales A.V.M.",
   });
-  assert.match(href, /^https:\/\/wa\.me\/34653625848\?text=/);
-  assert.equal(href.includes("34689675467"), false);
+  assert.match(href, /^https:\/\/wa\.me\/34689675467\?text=/);
+  assert.equal(href.includes("34653625848"), false);
   const text = decodeURIComponent(href.split("text=")[1]);
   assert.match(text, /Expediente técnico preliminar — Reformas Integrales A.V.M/);
   assert.match(text, /<img src=x onerror=alert\(1\)>cajones/);
