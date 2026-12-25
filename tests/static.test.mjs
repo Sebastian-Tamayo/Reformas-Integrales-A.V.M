@@ -86,6 +86,24 @@ test("los enlaces https de index.html con pestaña nueva llevan noopener", async
     assert.match(tag, /rel="[^"]*noopener/);
     assert.match(tag, /rel="[^"]*noreferrer/);
   }
+  assert.match(html, /href="guia-uso\.html" target="_blank" rel="noopener noreferrer"/);
+});
+
+test("la guía de uso se abre desde el planificador sin incrustar la imagen en la home", async () => {
+  const html = await read("index.html");
+  const guide = await read("guia-uso.html");
+  const image = await readFile(join(root, "assets/guia-rapida-uso.jpg"));
+
+  assert.match(html, /href="guia-uso\.html"[^>]*>Ver guía de uso</);
+  assert.match(html, /id="herramientas"/);
+  assert.equal(html.includes("guia-rapida-uso"), false);
+  assert.equal(html.includes("assets/guia-rapida-uso"), false);
+  assert.match(guide, /src="assets\/guia-rapida-uso\.jpg"/);
+  assert.match(guide, /alt="Guía rápida de uso de Reformas Integrales A\.V\.M\./);
+  assert.match(guide, /width="1752"/);
+  assert.match(guide, /height="2336"/);
+  assert.equal(image.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff])), true);
+  assert.equal(image.length > 100000, true);
 });
 
 test("no hay package.json y la API solo resuelve medios publicados", async () => {
