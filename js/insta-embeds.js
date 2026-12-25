@@ -1,6 +1,8 @@
 const PENDING_MARK = "[PENDIENTE";
 const INSTAGRAM_HOSTS = new Set(["instagram.com", "www.instagram.com"]);
 const PERMALINK_RE = /^\/(p|reel|reels|tv)\/([A-Za-z0-9_-]+)\/?$/;
+const POSTER_RE = /^assets\/[A-Za-z0-9._-]+\.webp$/;
+const MEDIA_HOST_RE = /(^|\.)(cdninstagram\.com|fbcdn\.net)$/i;
 
 function isPending(value) {
   return typeof value !== "string" || value.trim() === "" || value.includes(PENDING_MARK);
@@ -21,6 +23,7 @@ export function parsePublicInstagramUrl(value) {
     const code = match[2];
     return {
       kind,
+      code,
       permalink: `https://www.instagram.com/${kind}/${code}/`,
       embedUrl: `https://www.instagram.com/${kind}/${code}/embed`,
     };
@@ -47,6 +50,24 @@ function reelUrl(reel) {
   return reel.url || reel.href || reel.permalink || "";
 }
 
+function reelPoster(reel) {
+  if (!reel || typeof reel !== "object") return "";
+  const poster = typeof reel.poster === "string" ? reel.poster.trim() : "";
+  return POSTER_RE.test(poster) ? poster : "";
+}
+
+function safeMediaUrl(value) {
+  if (typeof value !== "string" || !value.trim()) return "";
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:") return "";
+    if (!MEDIA_HOST_RE.test(url.hostname)) return "";
+    return url.toString();
+  } catch {
+    return "";
+  }
+}
+
 function instagramLink(permalink) {
   const link = document.createElement("a");
   link.className = "reel-card__link";
@@ -57,45 +78,108 @@ function instagramLink(permalink) {
   return link;
 }
 
-function mountEmbed(card) {
-  if (card.dataset.embedMounted === "true") return;
-
-  const embedUrl = card.dataset.embedUrl;
-  const permalink = card.dataset.permalink;
-  const title = card.dataset.embedTitle || "Instagram";
-  if (!embedUrl || !permalink) return;
-
-  const frame = document.createElement("iframe");
-  frame.className = "reel-embed";
-  frame.src = embedUrl;
-  frame.title = title;
-  frame.loading = "lazy";
-  frame.referrerPolicy = "strict-origin-when-cross-origin";
-  frame.allow = "encrypted-media; picture-in-picture; fullscreen; autoplay";
-  frame.setAttribute("allowfullscreen", "");
-
-  card.replaceChildren(frame, instagramLink(permalink));
-  card.dataset.embedMounted = "true";
+function posterImage(src, title) {
+  const image = document.createElement("img");
+  image.className = "reel-poster";
+  image.src = src;
+  image.alt = title;
+  image.loading = "lazy";
+  image.decoding = "async";
+  return image;
 }
 
-function mountFacade(card) {
+async function loadPublishedMedia(kind, code) {
+  const endpoint = new URL("/api/instagram-media", window.location.origin);
+  endpoint.searchParams.set("kind", kind);
+  endpoint.searchParams.set("code", code);
+  const response = await fetch(endpoint, { cache: "no-store" });
+  if (!response.ok) return null;
+  const data = await response.json();
+  if (!data || data.ok !== true) return null;
+  return {
+    isVideo: Boolean(data.isVideo && data.videoUrl),
+    videoUrl: safeMediaUrl(data.videoUrl),
+  };
+}
+
+async function ensureVideoUrl(card) {
+  if (card.dataset.videoUrl) return card.dataset.videoUrl;
+  const media = await loadPublishedMedia(card.dataset.mediaKind, card.dataset.mediaCode);
+  if (!media || !media.videoUrl) return "";
+  card.dataset.videoUrl = media.videoUrl;
+  return media.videoUrl;
+}
+
+function startPublishedVideo(card, videoUrl) {
+  const poster = card.dataset.poster;
   const title = card.dataset.embedTitle || "Instagram";
   const permalink = card.dataset.permalink;
-  const heading = document.createElement("p");
-  heading.className = "slot__label";
-  heading.textContent = title;
+  if (!videoUrl || !permalink) return false;
 
-  const play = document.createElement("button");
-  play.type = "button";
-  play.className = "btn btn--accent";
-  play.textContent = "Reproducir vídeo de Instagram";
-  play.addEventListener("click", () => {
-    mountEmbed(card);
-  });
+  const video = document.createElement("video");
+  video.className = "reel-video";
+  video.src = videoUrl;
+  video.poster = poster || "";
+  video.controls = true;
+  video.playsInline = true;
+  video.preload = "auto";
+  video.referrerPolicy = "no-referrer";
+  video.setAttribute("playsinline", "");
+  video.setAttribute("controlslist", "nodownload");
+  video.title = title;
 
-  const nodes = [heading, play];
-  if (permalink) nodes.push(instagramLink(permalink));
-  card.replaceChildren(...nodes);
+  const stage = card.querySelector(".reel-stage");
+  if (!stage) return false;
+  stage.replaceChildren(video);
+  card.dataset.playing = "true";
+  const playAttempt = video.play();
+  if (playAttempt && typeof playAttempt.catch === "function") {
+    playAttempt.catch(() => {});
+  }
+  return true;
+}
+
+async function playPublishedVideo(card) {
+  if (card.dataset.playing === "true" || card.dataset.loading === "true") return;
+  if (card.dataset.videoUrl) {
+    startPublishedVideo(card, card.dataset.videoUrl);
+    return;
+  }
+
+  card.dataset.loading = "true";
+  const play = card.querySelector(".reel-play");
+  if (play) play.disabled = true;
+  const videoUrl = await ensureVideoUrl(card);
+  card.dataset.loading = "false";
+  if (!startPublishedVideo(card, videoUrl) && play) play.disabled = false;
+}
+
+function mountPosterCard(card) {
+  const title = card.dataset.embedTitle || "Instagram";
+  const permalink = card.dataset.permalink;
+  const poster = card.dataset.poster;
+  const kind = card.dataset.mediaKind;
+  if (!permalink) return;
+
+  const stage = document.createElement("div");
+  stage.className = "reel-stage";
+
+  if (poster) {
+    stage.append(posterImage(poster, title));
+  }
+
+  if (kind === "reel" || kind === "tv") {
+    const play = document.createElement("button");
+    play.type = "button";
+    play.className = "reel-play";
+    play.setAttribute("aria-label", `Reproducir ${title}`);
+    play.addEventListener("click", () => {
+      playPublishedVideo(card);
+    });
+    stage.append(play);
+  }
+
+  card.replaceChildren(stage, instagramLink(permalink));
 }
 
 function buildEmbedCard(reel, index) {
@@ -108,7 +192,29 @@ function buildEmbedCard(reel, index) {
   card.dataset.embedUrl = parsed.embedUrl;
   card.dataset.permalink = parsed.permalink;
   card.dataset.embedTitle = reelTitle(reel, index, parsed.kind);
-  mountFacade(card);
+  card.dataset.mediaKind = parsed.kind;
+  card.dataset.mediaCode = parsed.code;
+  const poster = reelPoster(reel);
+  if (poster) card.dataset.poster = poster;
+  mountPosterCard(card);
+
+  loadPublishedMedia(parsed.kind, parsed.code)
+    .then((media) => {
+      if (!media || !media.videoUrl) return;
+      card.dataset.videoUrl = media.videoUrl;
+      if (parsed.kind === "p" && !card.querySelector(".reel-play")) {
+        const play = document.createElement("button");
+        play.type = "button";
+        play.className = "reel-play";
+        play.setAttribute("aria-label", `Reproducir ${card.dataset.embedTitle || "vídeo"}`);
+        play.addEventListener("click", () => {
+          playPublishedVideo(card);
+        });
+        card.querySelector(".reel-stage")?.append(play);
+      }
+    })
+    .catch(() => {});
+
   return card;
 }
 

@@ -73,7 +73,11 @@ if (!sitemap.body.includes("<loc>https://reformas-integrales-avm.vercel.app/</lo
   fail("/sitemap.xml: falta la URL canónica");
 }
 
-for (const asset of ["/assets/portada.webp", "/assets/logo.webp", "/data/site-config.json"]) {
+const assets = ["/assets/portada.webp", "/assets/logo.webp", "/data/site-config.json"];
+if (REQUIRE_RELEASE) {
+  assets.push("/assets/reel-dglnoftnblo.webp", "/assets/post-cbu8fbixmi.webp");
+}
+for (const asset of assets) {
   const item = await get(asset);
   if (item.response.status !== 200) fail(`${asset}: status ${item.response.status}`);
 }

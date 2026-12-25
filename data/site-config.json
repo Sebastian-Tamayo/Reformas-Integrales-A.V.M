@@ -20,11 +20,13 @@
     "featuredReels": [
       {
         "title": "Publicación",
-        "url": "https://www.instagram.com/p/C_bu8FbiXMI/"
+        "url": "https://www.instagram.com/p/C_bu8FbiXMI/",
+        "poster": "assets/post-cbu8fbixmi.webp"
       },
       {
         "title": "Reel",
-        "url": "https://www.instagram.com/reel/DglNoFtNblO/"
+        "url": "https://www.instagram.com/reel/DglNoFtNblO/",
+        "poster": "assets/reel-dglnoftnblo.webp"
       }
     ]
   },

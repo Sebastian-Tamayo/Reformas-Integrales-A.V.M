@@ -2,6 +2,7 @@ import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import { extname, join, normalize, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { resolveInstagramMedia } from "../api/instagram-media.js";
 
 const root = join(fileURLToPath(new URL(".", import.meta.url)), "..");
 const vercel = JSON.parse(await readFile(join(root, "vercel.json"), "utf8"));
@@ -30,8 +31,20 @@ function safePath(urlPath) {
 
 export function startServer(port = 0) {
   const server = createServer(async (req, res) => {
-    const filePath = safePath(req.url || "/");
+    const requestUrl = new URL(req.url || "/", "http://127.0.0.1");
     const headers = { ...securityHeaders };
+    if (requestUrl.pathname === "/api/instagram-media") {
+      const result = await resolveInstagramMedia(
+        requestUrl.searchParams.get("kind"),
+        requestUrl.searchParams.get("code"),
+      );
+      headers["Content-Type"] = "application/json; charset=utf-8";
+      headers["Cache-Control"] = "no-store";
+      res.writeHead(result.status, headers);
+      res.end(JSON.stringify(result.ok ? { ok: true, ...result.media } : { ok: false, error: result.error }));
+      return;
+    }
+    const filePath = safePath(req.url || "/");
     if (!filePath) {
       res.writeHead(400, headers);
       res.end("Bad request");
