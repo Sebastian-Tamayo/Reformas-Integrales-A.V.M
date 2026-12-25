@@ -4,6 +4,7 @@ import { parsePublicInstagramUrl } from "../js/insta-embeds.js";
 import { parseInstagramEmbedHtml } from "../api/instagram-media.js";
 import {
   DOSSIER_WHATSAPP_DIGITS,
+  buildAiPhotoPrompt,
   buildDossierText,
   buildWhatsappHref,
 } from "../js/export-dossier.js";
@@ -41,6 +42,51 @@ test("el expediente abre WhatsApp al número de Albeiro", () => {
 test("buildDossierText no interpreta HTML del cliente", () => {
   const text = buildDossierText(dossier);
   assert.equal(text.includes("<img src=x onerror=alert(1)>cajones"), true);
+});
+
+test("el prompt de IA pide editar la foto real con solo lo escrito por el cliente", () => {
+  const scoped = {
+    ...dossier,
+    removeItems: ["Muebles antiguos", "Azulejo pared"],
+    installItems: ["Mobiliario blanco / madera", "Paredes lisas"],
+    clientDetails: "Encimera clara y fregadero bajo la ventana",
+  };
+  const prompt = buildAiPhotoPrompt(
+    scoped.room,
+    "Muebles antiguos, Azulejo pared",
+    "Mobiliario blanco / madera, Paredes lisas",
+    scoped.clientDetails,
+  );
+  const text = buildDossierText(scoped);
+
+  assert.match(prompt, /Edita la foto real adjunta de esta Cocina/);
+  assert.match(prompt, /No generes otra estancia ni otra imagen/);
+  assert.match(prompt, /Conserva el encuadre, la perspectiva de cámara, la luz y las proporciones/);
+  assert.match(prompt, /Deja igual todo lo que el cliente no pidió cambiar/);
+  assert.match(prompt, /Quitar: Muebles antiguos, Azulejo pared/);
+  assert.match(prompt, /Poner: Mobiliario blanco \/ madera, Paredes lisas/);
+  assert.match(prompt, /Detalles: Encimera clara y fregadero bajo la ventana/);
+  assert.match(prompt, /No inventes materiales, marcas, colores, muebles ni acabados/);
+  assert.match(prompt, /vista orientativa/);
+  assert.match(prompt, /No es un presupuesto ni una medición/);
+  assert.equal(prompt.includes("reforma realista en España"), false);
+  assert.equal(prompt.includes("Acabados de obra realistas"), false);
+
+  assert.match(text, /--- PROMPT IA \(USO EQUIPO A\.V\.M\) ---/);
+  assert.match(text, /--- FIN PROMPT IA ---/);
+  assert.equal(text.includes(prompt), true);
+  assert.equal(DOSSIER_WHATSAPP_DIGITS, "34689675467");
+});
+
+test("el prompt de IA no inventa detalles si el cliente no los escribió", () => {
+  const text = buildDossierText({
+    ...dossier,
+    clientDetails: "",
+    removeItems: ["Gotelé"],
+    installItems: ["Paredes lisas blanco cálido"],
+  });
+  assert.match(text, /Detalles: El cliente no añadió detalles extra\. No inventes acabados\./);
+  assert.equal(text.includes("Especifica tus detalles:"), false);
 });
 
 test("parsePublicInstagramUrl solo acepta permalinks https de Instagram", () => {
