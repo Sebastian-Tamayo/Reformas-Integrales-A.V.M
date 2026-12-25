@@ -7,8 +7,8 @@ import {
   writeStorageJson,
 } from "./security.js";
 
-export const DOSSIER_WHATSAPP_E164 = "+34653625848";
-export const DOSSIER_WHATSAPP_DIGITS = "34653625848";
+export const DOSSIER_WHATSAPP_E164 = "+34689675467";
+export const DOSSIER_WHATSAPP_DIGITS = "34689675467";
 
 const SHAPE_LABELS = {
   rectangular: "Rectangular",

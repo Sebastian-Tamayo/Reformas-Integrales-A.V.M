@@ -52,7 +52,7 @@ test("con consentimiento y sin trampa se puede abrir el WhatsApp del expediente"
   const href = buildWhatsappHref(dossier, {
     legalDisclaimer: "Plano 2D preliminar orientativo generado con datos del cliente — Sujeto a medición láser oficial en obra por Reformas Integrales A.V.M.",
   });
-  assert.match(href, /^https:\/\/wa\.me\/34653625848\?text=/);
+  assert.match(href, /^https:\/\/wa\.me\/34689675467\?text=/);
   const text = buildDossierText(dossier, {
     legalDisclaimer: "Plano 2D preliminar orientativo generado con datos del cliente — Sujeto a medición láser oficial en obra por Reformas Integrales A.V.M.",
   });

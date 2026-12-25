@@ -48,8 +48,8 @@ test("contacto público, dossier y config no inventan datos", async () => {
   assert.equal(JSON.stringify(config).includes("[PENDIENTE"), false);
   assert.match(html, /wa\.me\/34689675467/);
   assert.match(html, /tel:\+34689675467/);
-  assert.match(dossier, /34653625848/);
-  assert.equal(dossier.includes("34689675467"), false);
+  assert.match(dossier, /34689675467/);
+  assert.equal(dossier.includes("34653625848"), false);
   assert.match(html, /data-open-privacy/);
   assert.match(html, /id="privacy-dialog"/);
   assert.match(html, /lang="es"/);
