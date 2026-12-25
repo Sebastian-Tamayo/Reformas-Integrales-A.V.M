@@ -65,6 +65,23 @@ function listText(items) {
   return (Array.isArray(items) ? items : []).map((item) => String(item).trim()).filter(Boolean).join(", ");
 }
 
+export function buildAiPhotoPrompt(room, removeItems, installItems, clientDetails) {
+  const details = String(clientDetails || "").trim();
+  const detailsLine = details
+    ? details
+    : "El cliente no añadió detalles extra. No inventes acabados.";
+  return [
+    `Edita la foto real adjunta de esta ${room}. No generes otra estancia ni otra imagen: modifica solo esa foto.`,
+    "Conserva el encuadre, la perspectiva de cámara, la luz y las proporciones. Deja igual todo lo que el cliente no pidió cambiar, incluidas paredes, techo, suelo, puertas, ventanas y tomas.",
+    "Aplica únicamente lo que el cliente escribió:",
+    `- Quitar: ${removeItems}`,
+    `- Poner: ${installItems}`,
+    `- Detalles: ${detailsLine}`,
+    "No inventes materiales, marcas, colores, muebles ni acabados que el cliente no haya indicado. Si un dato no está escrito, deja lo que se ve en la foto.",
+    "El resultado es una vista orientativa para que el cliente vea cómo podría quedar. No es un presupuesto ni una medición.",
+  ].join("\n");
+}
+
 export function buildDossierText(dossier, extras = {}) {
   const plan = dossier.plan || {};
   const metrics = dossier.metrics || {};
@@ -99,7 +116,8 @@ export function buildDossierText(dossier, extras = {}) {
       `- Quitar: ${removeItems}`,
       `- Poner: ${installItems}`,
       "--- PROMPT IA (USO EQUIPO A.V.M) ---",
-      `Edita la foto real adjunta de ${room} aplicando una reforma realista en España. Conserva la perspectiva original de cámara, las proporciones del cuarto y la posición exacta de paredes, techo, puertas, ventanas y tomas/bajantes. Elimina: ${removeItems}. Instala en su lugar: ${installItems}. Acabados de obra realistas, luz natural coherente y aspecto fotográfico orientativo.`,
+      buildAiPhotoPrompt(room, removeItems, installItems, clientDetails),
+      "--- FIN PROMPT IA ---",
     );
   }
 
