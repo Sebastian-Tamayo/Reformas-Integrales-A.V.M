@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parsePublicInstagramUrl } from "../js/insta-embeds.js";
+import { parsePublicInstagramUrl, reelPosters } from "../js/insta-embeds.js";
 import { parseInstagramEmbedHtml } from "../api/instagram-media.js";
 import {
   DOSSIER_WHATSAPP_DIGITS,
@@ -99,6 +99,24 @@ test("parsePublicInstagramUrl solo acepta permalinks https de Instagram", () => 
   assert.equal(parsePublicInstagramUrl("https://www.instagram.com/p/C_bu8FbiXMI/")?.permalink, "https://www.instagram.com/p/C_bu8FbiXMI/");
   assert.equal(parsePublicInstagramUrl("https://www.instagram.com/stories/foo/"), null);
   assert.equal(parsePublicInstagramUrl("[PENDIENTE_REEL]"), null);
+});
+
+test("reelPosters acepta el carrusel local y rechaza rutas ajenas", () => {
+  assert.deepEqual(
+    reelPosters({
+      poster: "assets/post-cbu8fbixmi.webp",
+      posters: [
+        "assets/post-cbu8fbixmi.webp",
+        "assets/post-cbu8fbixmi-02.webp",
+        "https://evil.example/x.webp",
+        "../secret.webp",
+      ],
+    }),
+    ["assets/post-cbu8fbixmi.webp", "assets/post-cbu8fbixmi-02.webp"],
+  );
+  assert.deepEqual(reelPosters({ poster: "assets/reel-dglnoftnblo.webp" }), [
+    "assets/reel-dglnoftnblo.webp",
+  ]);
 });
 
 test("parseInstagramEmbedHtml saca el vídeo y la portada publicados", () => {

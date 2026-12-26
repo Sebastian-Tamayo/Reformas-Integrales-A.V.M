@@ -106,6 +106,26 @@ test("la guía de uso se abre desde el planificador sin incrustar la imagen en l
   assert.equal(image.length > 100000, true);
 });
 
+test("la primera publicación de Instagram publica las 10 fotos del carrusel", async () => {
+  const config = JSON.parse(await read("data/site-config.json"));
+  const first = config.socials.featuredReels[0];
+  assert.equal(first.url, "https://www.instagram.com/p/C_bu8FbiXMI/");
+  assert.equal(first.poster, "assets/post-cbu8fbixmi.webp");
+  assert.equal(Array.isArray(first.posters), true);
+  assert.equal(first.posters.length, 10);
+  assert.equal(first.posters[0], first.poster);
+  for (const poster of first.posters) {
+    assert.match(poster, /^assets\/post-cbu8fbixmi(?:-\d{2})?\.webp$/);
+    const bytes = await readFile(join(root, poster));
+    assert.equal(bytes.subarray(0, 4).equals(Buffer.from("RIFF")), true, poster);
+    assert.equal(bytes.subarray(8, 12).equals(Buffer.from("WEBP")), true, poster);
+  }
+  const embeds = await read("js/insta-embeds.js");
+  assert.match(embeds, /Foto siguiente/);
+  assert.match(embeds, /Foto anterior/);
+  assert.match(embeds, /reel-carousel-btn--next/);
+});
+
 test("no hay package.json y la API solo resuelve medios publicados", async () => {
   await assert.rejects(() => read("package.json"));
   const apiFiles = await readdir(join(root, "api"));
