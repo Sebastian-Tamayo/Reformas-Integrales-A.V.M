@@ -78,6 +78,15 @@ if (REQUIRE_RELEASE) {
   assets.push(
     "/assets/reel-dglnoftnblo.webp",
     "/assets/post-cbu8fbixmi.webp",
+    "/assets/post-cbu8fbixmi-02.webp",
+    "/assets/post-cbu8fbixmi-03.webp",
+    "/assets/post-cbu8fbixmi-04.webp",
+    "/assets/post-cbu8fbixmi-05.webp",
+    "/assets/post-cbu8fbixmi-06.webp",
+    "/assets/post-cbu8fbixmi-07.webp",
+    "/assets/post-cbu8fbixmi-08.webp",
+    "/assets/post-cbu8fbixmi-09.webp",
+    "/assets/post-cbu8fbixmi-10.webp",
     "/assets/guia-rapida-uso.jpg",
     "/guia-uso.html",
   );

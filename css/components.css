@@ -154,6 +154,8 @@ p {
 .ba-slider__range:focus-visible,
 .reel-card__link:focus-visible,
 .reel-play:focus-visible,
+.reel-carousel-btn:focus-visible,
+.reel-stage:focus-visible,
 .hero-contact a:focus-visible,
 .hero-chips a:focus-visible,
 .service-chip:focus-visible,
@@ -489,6 +491,74 @@ p {
 .reel-play:focus-visible {
   outline: 3px solid var(--color-accent);
   outline-offset: 3px;
+}
+
+.reel-carousel-btn {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  width: 1.9rem;
+  height: 1.9rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.94);
+  box-shadow: 0 0 0.45rem rgb(15 23 42 / 0.22);
+  transform: translateY(-50%);
+  cursor: pointer;
+}
+
+.reel-carousel-btn--prev {
+  left: 0.45rem;
+}
+
+.reel-carousel-btn--next {
+  right: 0.45rem;
+}
+
+.reel-carousel-btn::before {
+  content: "";
+  display: block;
+  width: 0.48rem;
+  height: 0.48rem;
+  margin: 0 auto;
+  border-top: 2px solid #262626;
+  border-right: 2px solid #262626;
+}
+
+.reel-carousel-btn--prev::before {
+  margin-left: 0.72rem;
+  transform: rotate(-135deg);
+}
+
+.reel-carousel-btn--next::before {
+  margin-right: 0.72rem;
+  transform: rotate(45deg);
+}
+
+.reel-carousel-btn[hidden] {
+  display: none;
+}
+
+.reel-carousel-btn:focus-visible,
+.reel-stage:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+.reel-carousel-status {
+  position: absolute;
+  top: 0.45rem;
+  right: 0.45rem;
+  z-index: 2;
+  margin: 0;
+  padding: 0.12rem 0.42rem;
+  border-radius: 999px;
+  background: rgb(15 23 42 / 0.62);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.02em;
 }
 
 .reel-card__link {

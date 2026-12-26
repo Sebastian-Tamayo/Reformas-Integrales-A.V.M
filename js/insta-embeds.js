@@ -50,10 +50,22 @@ function reelUrl(reel) {
   return reel.url || reel.href || reel.permalink || "";
 }
 
+function safePoster(value) {
+  const poster = typeof value === "string" ? value.trim() : "";
+  return POSTER_RE.test(poster) ? poster : "";
+}
+
 function reelPoster(reel) {
   if (!reel || typeof reel !== "object") return "";
-  const poster = typeof reel.poster === "string" ? reel.poster.trim() : "";
-  return POSTER_RE.test(poster) ? poster : "";
+  return safePoster(reel.poster);
+}
+
+export function reelPosters(reel) {
+  if (!reel || typeof reel !== "object") return [];
+  const listed = Array.isArray(reel.posters) ? reel.posters.map(safePoster).filter(Boolean) : [];
+  if (listed.length) return listed;
+  const poster = reelPoster(reel);
+  return poster ? [poster] : [];
 }
 
 function safeMediaUrl(value) {
@@ -86,6 +98,71 @@ function posterImage(src, title) {
   image.loading = "lazy";
   image.decoding = "async";
   return image;
+}
+
+function carouselButton(direction) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = `reel-carousel-btn reel-carousel-btn--${direction}`;
+  button.setAttribute("aria-label", direction === "prev" ? "Foto anterior" : "Foto siguiente");
+  return button;
+}
+
+function showCarouselSlide(card, index) {
+  const posters = card._carouselPosters;
+  if (!Array.isArray(posters) || posters.length < 2) return;
+  const nextIndex = Math.max(0, Math.min(posters.length - 1, index));
+  const image = card.querySelector(".reel-poster");
+  const prev = card.querySelector(".reel-carousel-btn--prev");
+  const next = card.querySelector(".reel-carousel-btn--next");
+  const status = card.querySelector(".reel-carousel-status");
+  const title = card.dataset.embedTitle || "Instagram";
+  if (!image) return;
+
+  card.dataset.carouselIndex = String(nextIndex);
+  image.src = posters[nextIndex];
+  image.alt = `${title}, foto ${nextIndex + 1} de ${posters.length}`;
+  if (prev) prev.hidden = nextIndex === 0;
+  if (next) next.hidden = nextIndex === posters.length - 1;
+  if (status) status.textContent = `${nextIndex + 1} / ${posters.length}`;
+}
+
+function mountCarousel(card, stage, posters, title) {
+  card._carouselPosters = posters;
+  card.dataset.carousel = "true";
+  card.dataset.carouselIndex = "0";
+  stage.append(posterImage(posters[0], `${title}, foto 1 de ${posters.length}`));
+
+  const prev = carouselButton("prev");
+  const next = carouselButton("next");
+  prev.hidden = true;
+  prev.addEventListener("click", () => {
+    showCarouselSlide(card, Number(card.dataset.carouselIndex || "0") - 1);
+  });
+  next.addEventListener("click", () => {
+    showCarouselSlide(card, Number(card.dataset.carouselIndex || "0") + 1);
+  });
+
+  const status = document.createElement("p");
+  status.className = "reel-carousel-status";
+  status.setAttribute("aria-live", "polite");
+  status.textContent = `1 / ${posters.length}`;
+
+  stage.append(prev, next, status);
+  stage.tabIndex = 0;
+  stage.setAttribute("role", "group");
+  stage.setAttribute("aria-roledescription", "carrusel");
+  stage.setAttribute("aria-label", `${title}: ${posters.length} fotos`);
+  stage.addEventListener("keydown", (event) => {
+    if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      showCarouselSlide(card, Number(card.dataset.carouselIndex || "0") - 1);
+    }
+    if (event.key === "ArrowRight") {
+      event.preventDefault();
+      showCarouselSlide(card, Number(card.dataset.carouselIndex || "0") + 1);
+    }
+  });
 }
 
 async function loadPublishedMedia(kind, code) {
@@ -159,12 +236,15 @@ function mountPosterCard(card) {
   const permalink = card.dataset.permalink;
   const poster = card.dataset.poster;
   const kind = card.dataset.mediaKind;
+  const posters = Array.isArray(card._carouselPosters) ? card._carouselPosters : [];
   if (!permalink) return;
 
   const stage = document.createElement("div");
   stage.className = "reel-stage";
 
-  if (poster) {
+  if (posters.length > 1) {
+    mountCarousel(card, stage, posters, title);
+  } else if (poster) {
     stage.append(posterImage(poster, title));
   }
 
@@ -194,7 +274,9 @@ function buildEmbedCard(reel, index) {
   card.dataset.embedTitle = reelTitle(reel, index, parsed.kind);
   card.dataset.mediaKind = parsed.kind;
   card.dataset.mediaCode = parsed.code;
-  const poster = reelPoster(reel);
+  const posters = reelPosters(reel);
+  if (posters.length > 1) card._carouselPosters = posters;
+  const poster = posters[0] || reelPoster(reel);
   if (poster) card.dataset.poster = poster;
   mountPosterCard(card);
 
